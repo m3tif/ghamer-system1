@@ -5,11 +5,11 @@ import { ReleaseNotice } from "@/components/release-notice";
 
 type Notice = { id: string; title: string; body: string | null; sender: string | null; broadcast_id?: string | null; allow_reply?: boolean };
 
-const BASE = 15_000, MAX = 120_000;
+const BASE = 45_000, MAX = 180_000;   // every 45s while someone is using the page (was 15s: the polling was most of the hosting usage)
 
 /**
  * Keeps the page current without a manual reload.
- *  - polls /api/pulse every 15s while the tab is visible (pauses when hidden, stops on unmount);
+ *  - polls /api/pulse every 45s while the tab is visible and in use (every 3 min when idle, stops after 20 min away or when hidden);
  *  - only re-renders the page (router.refresh) when the data really changed, so URL, filters, search, sort and page stay;
  *  - never refreshes while the user is typing in a form field;
  *  - on network errors it backs off (15s → 30s → … → 2min) instead of hammering the server, and shows a quiet "offline" note.
@@ -25,9 +25,24 @@ export function AutoRefresh() {
     stopped.current = false;
     const busy = () => !!document.querySelector("#leads-table.paint-mode") || !!document.querySelector("dialog[open]") || !!document.querySelector("[data-hold-refresh]");   // [data-hold-refresh]: something shown once (a temporary password) must not be wiped   // colouring, or a form is open (rows loaded while scrolling now refresh themselves) batch: a refresh would reset them
     const typing = () => { const a = document.activeElement as HTMLElement | null; return !!a && (a.tagName === "TEXTAREA" || a.tagName === "SELECT" || (a.tagName === "INPUT" && (a as HTMLInputElement).type !== "search" && (a as HTMLInputElement).type !== "checkbox" && (a as HTMLInputElement).type !== "radio")) && !!(a as HTMLInputElement).value; };
-    const schedule = () => { if (!stopped.current) timer.current = setTimeout(tick, delay.current); };
+    // nobody touching the page: check rarely (3 min), and after 20 min of no activity stop until they come back
+    let lastActive = Date.now();
+    const IDLE = 3 * 60_000, AWAY = 20 * 60_000;
+    const schedule = () => {
+      if (stopped.current) return;
+      const idle = Date.now() - lastActive;
+      if (idle > AWAY) { timer.current = null; return; }
+      timer.current = setTimeout(tick, idle > IDLE ? Math.max(delay.current, IDLE) : delay.current);
+    };
+    const onActive = () => {
+      const wasAway = !timer.current && !stopped.current;
+      lastActive = Date.now();
+      if (wasAway && document.visibilityState === "visible") { delay.current = BASE; void tick(); }
+    };
+    for (const ev of ["pointerdown", "keydown", "wheel", "touchstart"]) window.addEventListener(ev, onActive, { passive: true });
     const tick = async () => {
-      if (document.visibilityState !== "visible") return schedule();
+      timer.current = null;
+      if (document.visibilityState !== "visible") return;   // a hidden tab does nothing; coming back triggers a check
       try {
         const r = await fetch("/api/pulse", { cache: "no-store" });
         if (r.status === 401) { stopped.current = true; return; }
@@ -49,7 +64,10 @@ export function AutoRefresh() {
     const onVisible = () => { if (document.visibilityState === "visible") { if (timer.current) clearTimeout(timer.current); delay.current = BASE; void tick(); } };
     document.addEventListener("visibilitychange", onVisible);
     void tick();
-    return () => { stopped.current = true; if (timer.current) clearTimeout(timer.current); document.removeEventListener("visibilitychange", onVisible); };
+    return () => {
+      stopped.current = true; if (timer.current) clearTimeout(timer.current); document.removeEventListener("visibilitychange", onVisible);
+      for (const ev of ["pointerdown", "keydown", "wheel", "touchstart"]) window.removeEventListener(ev, onActive);
+    };
   }, [router]);
 
   return (<>
