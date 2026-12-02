@@ -19,7 +19,7 @@ import { HANDOFF_STATUS, HANDOFF_TONE, LEAD_STATUS, TEMPERATURE } from "@/lib/la
 export const metadata = { title: "العملاء اللي ضفتهم" };
 export const dynamic = "force-dynamic";
 
-type SP = { q?: string; status?: string; month?: string; creator?: string; sales?: string; tab?: string; handed?: string; temp?: string; sort?: string; dir?: string; hidden?: string };
+type SP = { from?: string; to?: string; q?: string; status?: string; month?: string; creator?: string; sales?: string; tab?: string; handed?: string; temp?: string; sort?: string; dir?: string; hidden?: string };
 const CHUNK = 40;
 
 export default async function LeadsPage({ searchParams }: { searchParams: Promise<SP> }) {
@@ -33,7 +33,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   const inList = tab !== "handed";
   const emps = wide ? (await employeeList(s.userId)).filter((e: any) => ["tele_sales", "sales_rep", "tele_sales_manager", "sales_manager"].includes(e.role_code)) : [];
   const canHand = can(s, "leads.handoff");
-  const [list, counts, outcomes, reps] = await Promise.all([
+  const [list, counts, allOutcomes, reps] = await Promise.all([
     inList ? listLeads(s.userId, { q: f.q, status, size: CHUNK, offset: 0, month, creator, sales: salesF, temp, sort, dir, hidden: hiddenF, scope: f.scope }) : { rows: [], total: 0 },
     employee ? addedCounts(s.userId, s.userId) : null,
     tab === "handed" ? myOutcomes(s.userId, f.q) : [],
@@ -41,6 +41,19 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   ]);
   const { rows, total } = list;
   const tz = tzLabel(getTimezone());
+  // «تم تحويلها إلى السيلز»: filter by the day they were handed (company time zone)
+  const zone = getTimezone();
+  const dayOf = (d: string | Date) => new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(d));
+  const today = dayOf(new Date());
+  const shift = (day: string, n: number) => { const x = new Date(day + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+  const monthStart = today.slice(0, 8) + "01";
+  const prevMonthStart = (() => { const x = new Date(monthStart + "T12:00:00Z"); x.setUTCMonth(x.getUTCMonth() - 1); return x.toISOString().slice(0, 10); })();
+  const isDay = (v?: string) => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v);
+  const from = isDay(sp.from) ? sp.from! : null, to = isDay(sp.to) ? sp.to! : null;
+  const outcomes = (allOutcomes as any[]).filter((o) => { if (!from && !to) return true; if (!o.handed_off_at) return false; const d = dayOf(o.handed_off_at); return (!from || d >= from) && (!to || d <= to); });
+  const PRESETS: [string, string, string][] = [["النهارده", today, today], ["امبارح", shift(today, -1), shift(today, -1)], ["آخر 7 أيام", shift(today, -6), today],
+    ["الشهر ده", monthStart, today], ["الشهر اللي فات", prevMonthStart, shift(monthStart, -1)]];
+  const handedHref = (a: string | null, b: string | null) => `/leads?tab=handed${sp.q ? `&q=${encodeURIComponent(sp.q)}` : ""}${a ? `&from=${a}` : ""}${b ? `&to=${b}` : ""}`;
   const q = { q: f.q, status, month: sp.month, creator, sales: salesF, temp, sort, dir, hidden: hiddenF, tab: tab === "received" || tab === "transferred" ? tab : undefined };
   const filtered = !!(sp.q || status || sp.month || temp || creator || salesF || hiddenF);
   const tabCls = (on: boolean) => `rounded-md px-3.5 py-2 text-sm ${on ? "bg-burgundy-600 font-semibold text-white" : "border border-line bg-white hover:bg-cream"}`;
@@ -107,15 +120,23 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
         <form className="mb-3 flex flex-wrap items-center gap-2" role="search">
           <input type="hidden" name="tab" value="handed" />
           <SearchBox className="min-w-64 max-w-md flex-1" />
+          <label className="flex items-center gap-1 text-sm text-ink-500">من<input type="date" name="from" defaultValue={from ?? ""} className={inputCls + " w-40"} /></label>
+          <label className="flex items-center gap-1 text-sm text-ink-500">إلى<input type="date" name="to" defaultValue={to ?? ""} className={inputCls + " w-40"} /></label>
           <button className="rounded-md bg-burgundy-600 px-4 py-2 text-sm font-semibold text-white hover:bg-burgundy-700">بحث</button>
-          {sp.q && <Link href="/leads?tab=handed" className="text-sm text-burgundy-600 underline">مسح البحث</Link>}
+          {(sp.q || from || to) && <Link href="/leads?tab=handed" className="text-sm text-burgundy-600 underline">مسح البحث والتاريخ</Link>}
         </form>
+        <div className="mb-3 flex flex-wrap items-center gap-1.5 text-sm" aria-label="فترة التحويل">
+          <span className="text-ink-500">فترة التحويل:</span>
+          <Link href={handedHref(null, null)} className={`rounded-full px-3 py-1 ${!from && !to ? "bg-charcoal text-white" : "border border-line bg-white hover:bg-cream"}`}>كل الأوقات</Link>
+          {PRESETS.map(([label, a, b]) => (
+            <Link key={label} href={handedHref(a, b)} className={`rounded-full px-3 py-1 ${from === a && to === b ? "bg-charcoal text-white" : "border border-line bg-white hover:bg-cream"}`}>{label}</Link>))}
+        </div>
         <p className="mb-2 text-xs text-ink-500">
-          {outcomes.length} عميل{sp.q ? " (نتيجة البحث)" : ""} · اتقبل {outcomes.filter((o: any) => o.handoff_status === "accepted").length}
+          {outcomes.length} عميل{sp.q ? " (نتيجة البحث)" : ""}{from || to ? ` · ${from === to ? `يوم ${from}` : `من ${from ?? "البداية"} لـ ${to ?? "النهارده"}`}` : ""} · اتقبل {outcomes.filter((o: any) => o.handoff_status === "accepted").length}
           {" "}· مستني قرار السيلز {outcomes.filter((o: any) => String(o.handoff_status).startsWith("pending")).length}
           {" "}· اترفض {outcomes.filter((o: any) => o.handoff_status === "rejected").length}
         </p>
-        {outcomes.length === 0 ? <Empty title={sp.q ? "لا توجد نتائج" : "لم تحوّل أي عميل بعد"} hint={sp.q ? "جرّب جزء من الرقم أو الاسم." : "أرسل العميل للسيلز من زر «إرسال للسيلز» في الجدول أو من صفحة العميل."} /> : (
+        {outcomes.length === 0 ? <Empty title={sp.q || from || to ? "لا توجد نتائج" : "لم تحوّل أي عميل بعد"} hint={from || to ? "مفيش عملاء اتحوّلوا في الفترة دي. جرّب فترة تانية." : sp.q ? "جرّب جزء من الرقم أو الاسم." : "أرسل العميل للسيلز من زر «إرسال للسيلز» في الجدول أو من صفحة العميل."} /> : (
         <Table head={["العميل", "رقم الهاتف", "رابط المتجر", "وقت التحويل", "حالة التحويل", "السيلز", "وقت القرار", "نتيجة الصفقة"]}>
           {outcomes.map((o: any) => (
             <tr key={o.lead_id}><td className={td + " font-medium"}><span className="inline-flex items-center gap-1"><Link href={`/leads/${o.lead_id}`} className="text-burgundy-700 hover:underline">{o.client_name}</Link>{can(s, "leads.edit") && <RenameClient leadId={o.lead_id} name={o.client_name} />}</span>{o.business_name && <span className="block text-xs text-ink-500">{o.business_name}</span>}</td>
