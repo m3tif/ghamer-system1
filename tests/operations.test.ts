@@ -88,8 +88,8 @@ describe("Phase 3 — approved clients go to the Technical Manager, who hands th
     // the same phone cannot be added twice to the technical queue
     expect((await register("super", { ...leadPayload({ name: "تكرار", phone: "0572000099" }), mode: "existing" })).status).toBe("ops_exists");
   });
-  it("the Technical Manager can add an existing client herself; an Account Manager cannot", async () => {
-    await expect(register("am1", { ...leadPayload({ name: "x", phone: "0572000088" }), mode: "existing" })).rejects.toThrow(/not allowed/);
+  it("the Technical Manager can add an existing client herself (the Account Manager too, since 071); Sales cannot", async () => {
+    await expect(register("sales1", { ...leadPayload({ name: "x", phone: "0572000088" }), mode: "existing" })).rejects.toThrow(/not allowed/);
     const r = await register("techmgr", { ...leadPayload({ name: "قائم من التقني", phone: "0572000088" }), mode: "existing", packages: ["seo"] });
     expect(r.status).toBe("created");
     const q = (await run("techmgr", "select * from app.ops_list('new')")).rows.find((x: any) => x.client_name === "قائم من التقني");
@@ -134,5 +134,13 @@ describe("Phase 3 — approved clients go to the Technical Manager, who hands th
     await expect(upd("am2", pl("x", ["+966572000556"]))).rejects.toThrow(/no access/);
     for (const who of ["sales1", "tele1", "designer", "fin"]) await expect(upd(who, pl("x", ["+966572000556"]))).rejects.toThrow(/no access/);
     expect((await admin.query("select count(*)::int n from audit_logs where entity_type='clients' and entity_id=$1 and action='UPDATE'", [r.client_id])).rows[0].n).toBeGreaterThanOrEqual(2);
+  });
+  it("the Account Manager can add an existing client too; it goes to the Technical Manager's queue like hers", async () => {
+    for (const w of ["tele1", "sales1", "designer"]) await expect(register(w, { ...leadPayload({ name: "قائم ممنوع", phone: "0572000188" }), mode: "existing" })).rejects.toThrow(/not allowed/);
+    const r = await register("am1", { ...leadPayload({ name: "قائم من الأكاونت", phone: "0572000188" }), mode: "existing" });
+    expect(r.status).toBe("created");
+    const q = (await run("techmgr", "select * from app.ops_list('new')")).rows.find((x: any) => x.client_name === "قائم من الأكاونت");
+    expect(q).toBeTruthy(); expect(q.is_existing).toBe(true);
+    expect((await admin.query("select count(*)::int n from notifications where user_id = $1 and body like '%قائم من الأكاونت%'", [ids.techmgr])).rows[0].n).toBeGreaterThan(0);
   });
 });

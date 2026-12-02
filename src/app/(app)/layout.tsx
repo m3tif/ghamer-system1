@@ -33,7 +33,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/import", label: "استيراد البيانات السابقة", show: can(s, "import.own") || can(s, "import.any") },
     { href: "/messages", label: "رسائل للموظفين", show: ["super_admin", "operations_manager", "account_manager"].includes(s.role) },
     { href: "/employees", label: "الموظفون", show: can(s, "employees.view") },
-    { href: "/clients/existing", label: "إضافة عميل قائم", show: s.role === "super_admin" || s.role === "operations_manager" },
+    { href: "/clients/existing", label: "إضافة عميل قائم", show: s.role === "super_admin" || s.role === "operations_manager" || s.role === "account_manager" },
     { href: "/audit", label: "سجل التدقيق", show: can(s, "audit.view") },
     { href: "/notifications", label: "الإشعارات", show: true, badge: s.unread },
   ];
