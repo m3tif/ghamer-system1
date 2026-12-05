@@ -42,3 +42,13 @@ describe("normalizeStoreUrl", () => {
     expect(normalizeStoreUrl("   ")).toBeNull();
   });
 });
+
+describe("store sub-domains", () => {
+  it("each sub-domain is its own store, the usual same-site prefixes are not", () => {
+    expect(normalizeStoreUrl("https://lawhaandmirsam.rmz.gg/")?.key).toBe("lawhaandmirsam.rmz.gg");
+    expect(normalizeStoreUrl("https://lamas.rmz.gg/")?.key).toBe("lamas.rmz.gg");
+    expect(normalizeStoreUrl("musk.madad-int.com")?.key).toBe("musk.madad-int.com");
+    expect(normalizeStoreUrl("https://shop.example.com/p/1")?.key).toBe("example.com");
+    expect(normalizeStoreUrl("https://m.example.com")?.key).toBe("example.com");
+  });
+});

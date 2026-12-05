@@ -87,6 +87,9 @@ const SUBDOMAIN_PLATFORMS = new Set([
   "vercel.app", "netlify.app", "github.io", "business.site", "mystrikingly.com", "dropora.net",
 ]);
 
+/** sub-domains that are just another door to the same site */
+const SAME_SITE_SUBS = new Set(["www", "shop", "store", "m", "ar", "en", "app", "web", "mobile"]);
+
 export type StoreKey = { raw: string; key: string };
 
 /**
@@ -94,6 +97,7 @@ export type StoreKey = { raw: string; key: string };
  * trailing slashes and case never hide a duplicate.
  *  - https://www.Example.com/?utm_source=x  → example.com
  *  - https://shop.example.com/products/1    → example.com
+ *  - https://lamas.rmz.gg/                  → lamas.rmz.gg
  *  - https://foo.myshopify.com/             → foo.myshopify.com
  *  - https://instagram.com/Brand/?hl=ar     → instagram.com/brand
  */
@@ -114,5 +118,11 @@ export function normalizeStoreUrl(raw: string): StoreKey | null {
     if (firstSeg) return { raw: raw.trim(), key: `${host}/${firstSeg}` };
   }
   if (SUBDOMAIN_PLATFORMS.has(registrable) && host !== registrable) return { raw: raw.trim(), key: host };
+  // any other sub-domain is its own store (name.rmz.gg, name.madad-int.com, …), except the usual
+  // "same site" prefixes: shop.example.com / m.example.com / ar.example.com → example.com
+  if (host !== registrable) {
+    const sub = host.slice(0, -registrable.length - 1);
+    if (!SAME_SITE_SUBS.has(sub)) return { raw: raw.trim(), key: host };
+  }
   return { raw: raw.trim(), key: registrable };
 }
