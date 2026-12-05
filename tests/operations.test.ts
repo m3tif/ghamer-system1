@@ -127,6 +127,11 @@ describe("Phase 3 — approved clients go to the Technical Manager, who hands th
     expect(d.status).toBe("duplicate"); expect(d.existing_name).toBe("متجر الورد");
     expect((await run("super", "select app.ops_client_get($1) r", [op])).rows[0].r.name).toBe("بعد التعديل");
     await expect(upd("techmgr", JSON.stringify({ name: "x", identifiers: [] }))).rejects.toThrow(/phone required/);
+    // a store link that another client already has is accepted (only the phone counts as a duplicate)
+    const other = (await admin.query("select client_id from client_identifiers where kind='phone' and value='+966572000001'")).rows[0].client_id;
+    await admin.query("insert into client_identifiers(client_id, kind, value) values ($1,'store','shared-store.sa')", [other]);
+    expect((await upd("techmgr", pl("بعد التعديل", ["+966572000556", "+966572000557"], "shared-store.sa"))).status).toBe("updated");
+    expect((await run("techmgr", "select app.ops_client_get($1) r", [op])).rows[0].r.stores).toEqual(["https://shared-store.sa"]);
     // account manager: only once the client is his
     await expect(upd("am1", pl("am", ["+966572000556"]))).rejects.toThrow(/no access/);
     await run("techmgr", "select app.ops_assign($1,$2,null)", [op, ids.am1]);

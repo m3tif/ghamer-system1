@@ -26,7 +26,7 @@ export async function OpsClientEdit({ uid, opsId, label = "✎ تعديل بيا
         <Field label="بداية التعاقد" name="start_date" type="date" defaultValue={c.start_date ?? ""} />
         <Field label="نهاية التعاقد" name="end_date" type="date" defaultValue={c.end_date ?? ""} />
         {c.has_contract && <p className="-mt-2 text-xs text-ink-500 sm:col-span-2">العميل ده ليه عقد عند المالية. التواريخ اللي هنا هي اللي هتظهر للعميل وللفريق، والعقد نفسه مش هيتغير.</p>}
-        <p className="text-xs text-ink-500 sm:col-span-2">لو الرقم أو الرابط متسجل على عميل تاني، مش هيتحفظ وهيقولك هو عند مين.</p>
+        <p className="text-xs text-ink-500 sm:col-span-2">لو الرقم متسجل على عميل تاني، مش هيتحفظ وهيقولك هو عند مين. رابط المتجر عادي يتكرر.</p>
       </ActionForm>
       <div className="mt-6 border-t border-line pt-4">
         <h3 className="mb-3 text-sm font-bold">العقد</h3>
