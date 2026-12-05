@@ -273,8 +273,8 @@ export async function AmWorkspace({ uid, name, role }: { uid: string; name: stri
                 return (
                   <Link key={c.id} href={`/operations/${c.id}`} className={`group block rounded-2xl border p-4 transition hover:-translate-y-0.5 hover:shadow-md ${lateN ? "border-bad/40" : "border-[#e7dfcf]"} bg-white`}>
                     <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0"><p className="truncate font-extrabold group-hover:text-burgundy-700" style={{ color: NAVY }}>{c.client_name}</p>
-                        {c.business_name && <p className="truncate text-xs text-ink-500">{c.business_name}</p>}</div>
+                      <div className="min-w-0"><p className="truncate font-extrabold group-hover:text-burgundy-700" style={{ color: NAVY }}>{c.business_name || c.client_name}</p>
+                        {c.business_name && <p className="truncate text-xs text-ink-500">{c.client_name}</p>}</div>
                       {c.is_existing && <span className="shrink-0 rounded-full bg-cream px-2 py-0.5 text-[11px] text-ink-500">عميل قائم</span>}
                     </div>
                     <p className="mt-2 flex flex-wrap gap-1">{(c.packages ?? []).slice(0, 3).map((p) => <span key={p} className="rounded-full bg-[#f6efe2] px-2 py-0.5 text-[11px] font-semibold text-[#8a6a35]">{p}</span>)}</p>
