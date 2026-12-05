@@ -1,8 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { dailyReportMyTasks, dailyReportTeam, dailyReports, opsAccountManagers, opsList, taskGet, taskList, techPerformance, type TaskRow } from "@/server/data";
+import { dailyReportMyTasks, dailyReportTeam, dailyReports, opsAccountManagers, opsList, taskGet, taskList, techPerformance, type OpsRow, type TaskRow } from "@/server/data";
 import { ActionForm, Hidden } from "@/components/forms";
 import { TaskTimer } from "@/components/task-timer";
+import { ContractCountdown } from "@/components/contract-countdown";
 import { pauseTaskAction, startTaskAction } from "@/server/actions";
 import { getTimezone, monthStart } from "@/lib/format";
 import { TASK_PRIORITY, TASK_STATUS } from "@/lib/labels";
@@ -149,6 +150,44 @@ async function RunningTimer({ uid, task }: { uid: string; task: TaskRow }) {
   );
 }
 
+/** the instant a contract ends: midnight after its end date, in the company time zone */
+function endsAt(endDate: string): number {
+  const [y, m, d] = endDate.split("-").map(Number);
+  const guess = Date.UTC(y, m - 1, d + 1);
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: getTimezone(), hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" })
+    .formatToParts(new Date(guess)).map((x) => [x.type, x.value]));
+  const asLocal = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute, +parts.second);
+  return guess - (asLocal - guess);
+}
+
+/** clients whose contract ends within 15 days (and those that ended in the last 7), with a live countdown */
+function ContractsEnding({ clients, today }: { clients: OpsRow[]; today: string }) {
+  const seen = new Set<string>();
+  const rows = clients
+    .filter((c) => c.end_date && !seen.has(c.id) && seen.add(c.id))
+    .map((c) => ({ c, end: ymd(c.end_date), left: daysBetween(today, ymd(c.end_date)) }))
+    .filter((r) => r.left <= 15 && r.left >= -7)
+    .sort((a, b) => a.left - b.left);
+  const fmt = (v: string) => new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${v}T00:00:00Z`));
+  return (
+    <Panel title={<>⏳ عقود قرّبت تخلص {rows.length > 0 && <span className="rounded-full bg-bad/10 px-2 py-0.5 text-xs text-bad">{rows.length}</span>}</>}
+      right={<span className="text-xs text-ink-500">آخر 15 يوم في العقد</span>}>
+      {rows.length === 0 ? <Quiet>مفيش عميل فاضل على نهاية عقده 15 يوم أو أقل 👌</Quiet> : (
+        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{rows.map(({ c, end, left }) => (
+          <li key={c.id}>
+            <Link href={`/operations/${c.id}`} className={`group block rounded-2xl border p-4 transition hover:-translate-y-0.5 hover:shadow-md ${left < 0 ? "border-bad/50 bg-bad/5" : left < 3 ? "border-bad/40 bg-white" : left < 7 ? "border-warn/40 bg-white" : "border-[#e7dfcf] bg-white"}`}>
+              <p className="truncate font-extrabold group-hover:text-burgundy-700" style={{ color: NAVY }}>{c.business_name || c.client_name}</p>
+              {c.business_name && <p className="truncate text-xs text-ink-500">{c.client_name}</p>}
+              <div className="mt-3">{left < 0
+                ? <span className="text-sm font-extrabold text-bad">العقد خلص من {-left === 1 ? "يوم" : -left === 2 ? "يومين" : `${-left} أيام`}</span>
+                : <ContractCountdown until={endsAt(end)} />}</div>
+              <p className="mt-1 text-[11px] text-ink-500">نهاية العقد: {fmt(end)}{c.packages?.length ? ` · ${c.packages.slice(0, 2).join(" · ")}` : ""}</p>
+            </Link>
+          </li>))}</ul>)}
+    </Panel>
+  );
+}
+
 /* ═════════ 1. technical employee (designer, SEO, developer, …) ═════════ */
 export async function TechWorkspace({ uid, name, role }: { uid: string; name: string; role: string }) {
   const today = todayStr();
@@ -249,6 +288,7 @@ export async function AmWorkspace({ uid, name, role }: { uid: string; name: stri
           { label: "متأخر", value: late.length, href: "/tasks?f=late", hot: late.length > 0 },
           { label: "مستني موافقة العميل", value: atClient.length },
         ]} />
+      <ContractsEnding clients={clients} today={today} />
       <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
         <div className="min-w-0 space-y-6">
           {(review.length > 0 || late.length > 0) && (
@@ -320,6 +360,7 @@ export async function TechManagerWorkspace({ uid, name, role }: { uid: string; n
           { label: "تاسكات متأخرة", value: late.length, href: "/tasks?f=late", hot: late.length > 0 },
           { label: "تقارير النهارده", value: `${sent}/${team.length}`, href: "/reports" },
         ]} />
+      <ContractsEnding clients={[...working, ...waiting]} today={today} />
 
       {waiting.length > 0 && (
         <Panel title="عملاء جدد — حوّليهم" right={<More href="/operations" />}>
