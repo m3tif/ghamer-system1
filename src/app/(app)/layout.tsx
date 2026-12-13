@@ -6,9 +6,11 @@ import { Flash } from "@/components/flash";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { ReleaseNotice } from "@/components/release-notice";
 import { pendingRelease } from "@/server/data";
+import { Blackout } from "@/components/blackout";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const s = await requireSession();
+  if (s.blackout) return <Blackout />;
   const release = await pendingRelease(s.userId).catch(() => undefined);
   const employee = ["tele_sales", "sales_rep"].includes(s.role);
   const isSales = ["sales_rep", "sales_manager"].includes(s.role);
