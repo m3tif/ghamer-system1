@@ -1,5 +1,4 @@
 import { Pool, type PoolClient } from "pg";
-import { attachDatabasePool } from "@vercel/functions";
 
 /**
  * All application queries run as the restricted `ghamer_app` role.
@@ -12,16 +11,15 @@ export function getPool(): Pool {
   if (!g.__ghamerPool) {
     const url = process.env.DATABASE_URL;
     if (!url) throw new Error("DATABASE_URL is not set");
-    // Each Vercel instance keeps its own pool, and many instances can run at once: keep each pool small and let idle
-    // connections go quickly, so together they stay far below the database pooler's limit (200 client connections).
-    g.__ghamerPool = new Pool({
+    const pool = new Pool({
       connectionString: url,
-      max: Number(process.env.DB_POOL_MAX ?? 4),
-      idleTimeoutMillis: 5_000,
-      connectionTimeoutMillis: 8_000,
+      max: Number(process.env.DB_POOL_MAX ?? 8),
+      idleTimeoutMillis: 30_000,
     });
-    // on Vercel, close idle connections before an instance is suspended (a suspended instance can't run its idle timers)
-    try { attachDatabasePool(g.__ghamerPool); } catch { /* not on Vercel (local / tests) */ }
+    // Never keep a broken pool cached: if it errors (e.g. the instance was suspended and its
+    // connections dropped), drop the handle so the next request builds a fresh pool.
+    pool.on("error", () => { if (g.__ghamerPool === pool) g.__ghamerPool = undefined; });
+    g.__ghamerPool = pool;
   }
   return g.__ghamerPool;
 }
