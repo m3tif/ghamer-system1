@@ -332,6 +332,23 @@ export async function setTargetAction(_: FormState, fd: FormData): Promise<FormS
   return { ok: n === 1 ? "تم حفظ التارجت" : `تم حفظ التارجت لـ ${n} موظفين` };
 }
 
+export async function deleteTargetAction(_: FormState, fd: FormData): Promise<FormState> {
+  const sess = await requireSession();
+  const emp = s(fd, "employee"), starts = s(fd, "starts_on");
+  if (!emp || !starts) return { error: "بيانات ناقصة" };
+  try {
+    await tx(sess.userId, async (c) => {
+      const emps = (await c.query("select id, role_code from app.employee_list()")).rows as { id: string; role_code: string }[];
+      const role = new Map(emps.map((e) => [e.id, e.role_code])).get(emp);
+      if (role !== "tele_sales" && role !== "sales_rep") return;
+      const metric = role === "sales_rep" ? "deals_won" : "handed_off";
+      await c.query("delete from targets where employee_id = $1 and metric = $2 and starts_on = $3", [emp, metric, starts]);
+    });
+  } catch (e) { return fail(e, fd); }
+  revalidatePath("/targets");
+  return { ok: "تم حذف التارجت" };
+}
+
 export async function markNotificationsReadAction() {
   const sess = await requireSession();
   await tx(sess.userId, (c) => c.query("update notifications set read_at = now() where read_at is null"));

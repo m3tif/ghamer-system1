@@ -3,6 +3,7 @@ import { employeeList, perfTarget } from "@/server/data";
 import { Card, Empty, PageHeader, Progress, Table, td } from "@/components/ui";
 import { ActionForm, Field } from "@/components/forms";
 import { TargetEmployeePicker } from "@/components/target-picker";
+import { DeleteTarget } from "@/components/delete-target";
 import { setTargetAction } from "@/server/actions";
 import { fmtNum } from "@/lib/format";
 
@@ -31,14 +32,15 @@ export default async function Targets() {
     <>
       <PageHeader title="التارجت" sub="لكل موظف تارجت بمدة تحددها: التيلي سيلز على عدد العملاء اللي يحوّلهم للسيلز، والسيلز على عدد العقود اللي يقفلها." />
       {rows.length === 0 ? <Empty title="لا يوجد موظفون لعرض تارجتهم" /> : (
-        <Table head={["الموظف", "الدور", "المقياس", "المدة", "المنجز", "التارجت", "التقدم"]}>
+        <Table head={["الموظف", "الدور", "المقياس", "المدة", "المنجز", "التارجت", "التقدم", ...(editable ? [""] : [])]}>
           {rows.map(({ e, metricLabel, done, target, starts, ends }) => (
             <tr key={e.id}><td className={td + " font-medium"}>{e.full_name}</td><td className={td}>{e.role_name_ar}</td>
               <td className={td}>{metricLabel}</td>
               <td className={td + " text-xs text-ink-500"}>{starts && ends ? `${fmtDay(starts)} ← ${fmtDay(ends)}` : "—"}</td>
               <td className={td}>{fmtNum(done)}</td>
               <td className={td}>{target == null ? <span className="text-ink-500">غير محدد</span> : fmtNum(target)}</td>
-              <td className={td + " min-w-40"}>{target ? <Progress value={done} max={target} /> : "—"}</td></tr>))}
+              <td className={td + " min-w-40"}>{target ? <Progress value={done} max={target} /> : "—"}</td>
+              {editable && <td className={td}>{starts ? <DeleteTarget employee={e.id} startsOn={starts} name={e.full_name} /> : null}</td>}</tr>))}
         </Table>)}
       {editable && rows.length > 0 && (
         <div className="mt-6 max-w-xl"><Card title="تحديد تارجت">
