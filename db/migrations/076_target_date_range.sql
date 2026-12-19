@@ -59,6 +59,13 @@ begin
   return next;
 end $function$;
 
+-- compatibility wrapper so code still calling perf_target(emp, month) keeps working across a deploy (month ignored)
+create or replace function app.perf_target(p_emp uuid, p_month date)
+returns table(metric text, done integer, goal numeric, starts_on date, ends_on date)
+language sql stable security definer set search_path to 'public','app' as $function$
+  select * from app.perf_target(p_emp);
+$function$;
+
 revoke execute on all functions in schema app from public;
 grant execute on all functions in schema app to ghamer_app;
 do $$ declare f record; begin
