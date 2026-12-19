@@ -4,10 +4,10 @@ import { AdminAttention, AdminOps, AdminSources, AdminTechPerf } from "@/compone
 import { AmWorkspace, TechManagerWorkspace, TechWorkspace } from "@/components/tech/home";
 import { contractList } from "@/server/data";
 import { can, requireSession } from "@/lib/auth";
-import { dailyReport, type DailyRow, addedCounts, assignedLeads, companyOverview, employeeList, listFollowUps, listLeads, myOutcomes, myProgress, salesStats, teleStats } from "@/server/data";
+import { dailyReport, type DailyRow, addedCounts, assignedLeads, companyOverview, employeeList, listFollowUps, listLeads, myOutcomes, perfTarget, salesStats, teleStats } from "@/server/data";
 import { Badge, Card, Empty, PageHeader, Progress, Stat, Table, td } from "@/components/ui";
 import { getTimezone, fmtDateTime, fmtNum, fmtPct, fmtMoney, monthStart } from "@/lib/format";
-import { ACHIEVEMENT, HANDOFF_STATUS, HANDOFF_TONE, LEAD_STATUS, LEAD_STATUS_TONE, SOURCES, TEMPERATURE, nextMilestone } from "@/lib/labels";
+import { HANDOFF_STATUS, HANDOFF_TONE, LEAD_STATUS, LEAD_STATUS_TONE, SOURCES, TEMPERATURE, nextMilestone } from "@/lib/labels";
 
 export const metadata = { title: "لوحة التحكم" };
 export const dynamic = "force-dynamic";
@@ -74,18 +74,19 @@ async function FinanceHome({ uid }: { uid: string }) {
   );
 }
 
-async function ProgressCard({ uid, month, title = "إنجازك هذا الشهر" }: { uid: string; month: string; title?: string }) {
-  const pr = await myProgress(uid, uid, month);
+async function ProgressCard({ uid, month }: { uid: string; month: string }) {
+  const pr = await perfTarget(uid, uid, month);
+  const done = Number(pr.done);
   const goal = pr.goal == null ? null : Number(pr.goal);
-  const target = goal ?? nextMilestone(pr.month_count);
+  const unit = pr.metric === "deals_won" ? "عقد قفلته" : "عميل حوّلته للسيلز";
+  const title = pr.metric === "deals_won" ? "عقودك هذا الشهر" : "تحويلاتك للسيلز هذا الشهر";
+  const max = goal ?? nextMilestone(done);
   return (
     <Card title={title}>
-      <div className="flex items-baseline justify-between"><span className="text-3xl font-extrabold tabular-nums">{pr.month_count} <span className="text-base font-medium text-ink-500">عميل أضفته من {target}</span></span>
-        <span className="text-sm text-ink-500">{goal ? "هدفك الشهري" : "الإنجاز القادم"}</span></div>
-      <div className="mt-2"><Progress value={pr.month_count} max={target} /></div>
-      {pr.month_count >= (goal ?? Infinity) && <p className="mt-2 text-sm font-semibold text-ok">أحسنت! وصلت إلى هدفك الشهري.</p>}
-      {pr.achievements.length > 0 && (
-        <p className="mt-3 flex flex-wrap gap-1.5">{pr.achievements.map((a) => <span key={a.code} className="rounded-full bg-burgundy-100 px-2.5 py-0.5 text-xs font-bold text-burgundy-800">★ {ACHIEVEMENT[a.code] ?? a.code}</span>)}</p>)}
+      <div className="flex items-baseline justify-between"><span className="text-3xl font-extrabold tabular-nums">{done} <span className="text-base font-medium text-ink-500">{unit}{goal != null ? ` من ${goal}` : ""}</span></span>
+        <span className="text-sm text-ink-500">{goal != null ? "هدفك الشهري" : "لسه الإدارة ماحطتش تارجت"}</span></div>
+      {goal != null && <div className="mt-2"><Progress value={done} max={max} /></div>}
+      {goal != null && done >= goal && <p className="mt-2 text-sm font-semibold text-ok">أحسنت! وصلت لهدفك الشهري.</p>}
     </Card>
   );
 }
@@ -144,7 +145,7 @@ async function SalesHome({ uid, month }: { uid: string; month: string }) {
           <span><b>{incoming.length}</b> {incoming.length === 1 ? "عميل بانتظار قرارك" : "عملاء بانتظار قرارك"} <span className="text-sm text-ink-500">— لا يُعتبرون مقبولين حتى تقرر</span></span>
           <span className="rounded-md bg-burgundy-600 px-3 py-1.5 text-sm font-semibold text-white">مراجعة وقبول أو رفض</span>
         </Link>)}
-      <ProgressCard uid={uid} month={month} title="العملاء الذين أضفتهم هذا الشهر" />
+      <ProgressCard uid={uid} month={month} />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat href="/leads" label="عملائي" value={st.my_leads} />
         <Stat href="/pipeline" label="صفقات مفتوحة" value={st.open_deals} />

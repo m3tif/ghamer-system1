@@ -303,11 +303,17 @@ export async function setTargetAction(_: FormState, fd: FormData): Promise<FormS
   const sess = await requireSession();
   const v = Number(s(fd, "value"));
   if (!(v >= 0)) return { values: vals(fd), error: "قيمة التارجت غير صالحة" };
+  const emp = s(fd, "employee");
   try {
-    await tx(sess.userId, (c) => c.query(
-      `insert into targets(employee_id, period_month, metric, target_value, set_by) values ($1,$2,$3,$4,$5)
-       on conflict (employee_id, period_month, metric) do update set target_value = excluded.target_value`,
-      [s(fd, "employee"), s(fd, "month"), s(fd, "metric"), v, sess.userId]));
+    await tx(sess.userId, async (c) => {
+      // the metric is decided by the employee's role, not the form: tele → handed to sales, sales → deals signed
+      const role = (await c.query("select r.code from users u join roles r on r.id = u.role_id where u.id = $1", [emp])).rows[0]?.code;
+      const metric = role === "sales_rep" ? "deals_won" : "handed_off";
+      await c.query(
+        `insert into targets(employee_id, period_month, metric, target_value, set_by) values ($1,$2,$3,$4,$5)
+         on conflict (employee_id, period_month, metric) do update set target_value = excluded.target_value`,
+        [emp, s(fd, "month"), metric, v, sess.userId]);
+    });
   } catch (e) { return fail(e, fd); }
   revalidatePath("/targets");
   return { ok: "تم حفظ التارجت" };

@@ -69,7 +69,7 @@ export const SERVICES: Record<string, string> = {
 export const ROLE_GROUP_TELE = ["tele_sales", "tele_sales_manager"];
 export const ROLE_GROUP_SALES = ["sales_rep", "sales_manager"];
 export const FOLLOWUP_STATUS: Record<string, string> = { open: "مفتوحة", done: "تمت", cancelled: "ملغاة" };
-export const METRIC: Record<string, string> = { new_leads: "عملاء جدد", completed_meetings: "اجتماعات منعقدة", deals_won: "صفقات مغلقة", contracted_revenue: "إيراد متعاقد عليه" };
+export const METRIC: Record<string, string> = { new_leads: "عملاء جدد", handed_off: "عملاء محوّلون للسيلز", completed_meetings: "اجتماعات منعقدة", deals_won: "صفقات مغلقة", contracted_revenue: "إيراد متعاقد عليه" };
 export const ENTITY: Record<string, string> = {
   clients: "عميل", leads: "عميل محتمل", meetings: "اجتماع", deals: "صفقة", targets: "تارجت", users: "حساب", employees: "موظف",
   team_memberships: "فريق", role_permissions: "صلاحيات", settings: "إعدادات", follow_ups: "متابعة", lead_assignments: "إسناد",
