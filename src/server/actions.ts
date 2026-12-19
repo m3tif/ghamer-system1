@@ -303,20 +303,29 @@ export async function setTargetAction(_: FormState, fd: FormData): Promise<FormS
   const sess = await requireSession();
   const v = Number(s(fd, "value"));
   if (!(v >= 0)) return { values: vals(fd), error: "قيمة التارجت غير صالحة" };
-  const emp = s(fd, "employee");
+  const employees = fd.getAll("employees").map(String).filter(Boolean);
+  if (employees.length === 0) return { values: vals(fd), error: "اختر موظفًا واحدًا على الأقل" };
+  const month = s(fd, "month");
+  let n = 0;
   try {
     await tx(sess.userId, async (c) => {
-      // the metric is decided by the employee's role, not the form: tele → handed to sales, sales → deals signed
-      const role = (await c.query("select r.code from users u join roles r on r.id = u.role_id where u.id = $1", [emp])).rows[0]?.code;
-      const metric = role === "sales_rep" ? "deals_won" : "handed_off";
-      await c.query(
-        `insert into targets(employee_id, period_month, metric, target_value, set_by) values ($1,$2,$3,$4,$5)
-         on conflict (employee_id, period_month, metric) do update set target_value = excluded.target_value`,
-        [emp, s(fd, "month"), metric, v, sess.userId]);
+      // role comes from employee_list (a safe view), not a direct users read; metric follows the role
+      const emps = (await c.query("select id, role_code from app.employee_list()")).rows as { id: string; role_code: string }[];
+      const roleById = new Map(emps.map((e) => [e.id, e.role_code]));
+      for (const emp of employees) {
+        const role = roleById.get(emp);
+        if (role !== "tele_sales" && role !== "sales_rep") continue;
+        const metric = role === "sales_rep" ? "deals_won" : "handed_off";
+        await c.query(
+          `insert into targets(employee_id, period_month, metric, target_value, set_by) values ($1,$2,$3,$4,$5)
+           on conflict (employee_id, period_month, metric) do update set target_value = excluded.target_value`,
+          [emp, month, metric, v, sess.userId]);
+        n++;
+      }
     });
   } catch (e) { return fail(e, fd); }
   revalidatePath("/targets");
-  return { ok: "تم حفظ التارجت" };
+  return { ok: n === 1 ? "تم حفظ التارجت" : `تم حفظ التارجت لـ ${n} موظفين` };
 }
 
 export async function markNotificationsReadAction() {

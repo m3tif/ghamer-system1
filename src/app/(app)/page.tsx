@@ -78,12 +78,40 @@ async function ProgressCard({ uid, month }: { uid: string; month: string }) {
   const pr = await perfTarget(uid, uid, month);
   const done = Number(pr.done);
   const goal = pr.goal == null ? null : Number(pr.goal);
-  const unit = pr.metric === "deals_won" ? "عقد قفلته" : "عميل حوّلته للسيلز";
-  const title = pr.metric === "deals_won" ? "عقودك هذا الشهر" : "تحويلاتك للسيلز هذا الشهر";
+
+  // Tele sales: the big, red, can't-miss target card.
+  if (pr.metric === "handed_off") {
+    const pct = goal ? Math.min(100, Math.round((done / goal) * 100)) : 0;
+    const left = goal ? Math.max(0, goal - done) : 0;
+    const hit = goal != null && done >= goal;
+    return (
+      <div className="rounded-2xl bg-burgundy-600 p-5 text-white shadow-lg ring-1 ring-burgundy-700">
+        <div className="flex items-center justify-between">
+          <span className="text-sm font-semibold text-burgundy-100">🎯 تارجت الشهر — تحويلاتك للسيلز</span>
+          {goal != null && <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-bold">{pct}%</span>}
+        </div>
+        <div className="mt-3 flex items-baseline gap-2">
+          <span className="text-5xl font-extrabold tabular-nums leading-none">{done}</span>
+          <span className="text-lg font-medium text-burgundy-100">{goal != null ? `من ${goal} عميل` : "عميل حوّلته للسيلز"}</span>
+        </div>
+        {goal != null && (
+          <div className="mt-4">
+            <div className="h-3 w-full overflow-hidden rounded-full bg-white/20">
+              <div className="h-full rounded-full bg-white transition-all" style={{ width: `${pct}%` }} />
+            </div>
+            <p className="mt-2 text-sm font-semibold">{hit ? "أحسنت! وصلت لهدفك الشهري 🎉" : `فاضلك ${left} ${left === 1 ? "عميل" : "عميل"} توصل التارجت`}</p>
+          </div>
+        )}
+        {goal == null && <p className="mt-3 text-sm text-burgundy-100">لسه الإدارة ماحطتش تارجت للشهر ده.</p>}
+      </div>
+    );
+  }
+
+  // Sales reps: standard card.
   const max = goal ?? nextMilestone(done);
   return (
-    <Card title={title}>
-      <div className="flex items-baseline justify-between"><span className="text-3xl font-extrabold tabular-nums">{done} <span className="text-base font-medium text-ink-500">{unit}{goal != null ? ` من ${goal}` : ""}</span></span>
+    <Card title="عقودك هذا الشهر">
+      <div className="flex items-baseline justify-between"><span className="text-3xl font-extrabold tabular-nums">{done} <span className="text-base font-medium text-ink-500">عقد قفلته{goal != null ? ` من ${goal}` : ""}</span></span>
         <span className="text-sm text-ink-500">{goal != null ? "هدفك الشهري" : "لسه الإدارة ماحطتش تارجت"}</span></div>
       {goal != null && <div className="mt-2"><Progress value={done} max={max} /></div>}
       {goal != null && done >= goal && <p className="mt-2 text-sm font-semibold text-ok">أحسنت! وصلت لهدفك الشهري.</p>}

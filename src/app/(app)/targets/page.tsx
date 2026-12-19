@@ -1,7 +1,8 @@
 import { can, requirePerm, requireSession } from "@/lib/auth";
 import { employeeList, perfTarget } from "@/server/data";
 import { Card, Empty, PageHeader, Progress, Table, td } from "@/components/ui";
-import { ActionForm, Field, SelectField } from "@/components/forms";
+import { ActionForm, Field } from "@/components/forms";
+import { TargetEmployeePicker } from "@/components/target-picker";
 import { setTargetAction } from "@/server/actions";
 import { fmtNum, monthStart } from "@/lib/format";
 
@@ -30,12 +31,12 @@ export default async function Targets() {
         </Table>)}
       {editable && rows.length > 0 && (
         <div className="mt-6 max-w-xl"><Card title="تحديد تارجت لهذا الشهر">
-          <ActionForm action={setTargetAction} submit="حفظ التارجت" className="grid gap-4 sm:grid-cols-2">
+          <ActionForm action={setTargetAction} submit="حفظ التارجت">
             <input type="hidden" name="month" value={month} />
-            <SelectField label="الموظف" name="employee" required empty="اختر" options={rows.map(({ e }) => ({ value: e.id, label: e.full_name }))} />
+            <TargetEmployeePicker employees={rows.map(({ e }) => ({ id: e.id, name: e.full_name, role: e.role_name_ar }))} />
             <Field label="عدد العملاء (التارجت الشهري)" name="value" type="number" min="0" step="1" required />
           </ActionForm>
-          <p className="mt-3 text-xs text-ink-500">التيلي سيلز: عدد العملاء المحوّلين للسيلز. السيلز: عدد العقود المقفولة. كل تعديل يُسجَّل في سجل التدقيق.</p>
+          <p className="mt-3 text-xs text-ink-500">تقدر تحدّد كذا موظف وتحطّلهم نفس الرقم مرة واحدة. التيلي سيلز: عدد العملاء المحوّلين للسيلز. السيلز: عدد العقود المقفولة. كل تعديل يُسجَّل في سجل التدقيق.</p>
         </Card></div>)}
     </>
   );
