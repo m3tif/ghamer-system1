@@ -303,9 +303,11 @@ export async function setTargetAction(_: FormState, fd: FormData): Promise<FormS
   const sess = await requireSession();
   const v = Number(s(fd, "value"));
   if (!(v >= 0)) return { values: vals(fd), error: "قيمة التارجت غير صالحة" };
+  const starts = s(fd, "starts_on"), ends = s(fd, "ends_on");
+  if (!starts || !ends) return { values: vals(fd), error: "حدّد تاريخ البداية والنهاية" };
+  if (ends < starts) return { values: vals(fd), error: "تاريخ النهاية لازم يكون بعد البداية" };
   const employees = fd.getAll("employees").map(String).filter(Boolean);
   if (employees.length === 0) return { values: vals(fd), error: "اختر موظفًا واحدًا على الأقل" };
-  const month = s(fd, "month");
   let n = 0;
   try {
     await tx(sess.userId, async (c) => {
@@ -317,9 +319,11 @@ export async function setTargetAction(_: FormState, fd: FormData): Promise<FormS
         if (role !== "tele_sales" && role !== "sales_rep") continue;
         const metric = role === "sales_rep" ? "deals_won" : "handed_off";
         await c.query(
-          `insert into targets(employee_id, period_month, metric, target_value, set_by) values ($1,$2,$3,$4,$5)
-           on conflict (employee_id, period_month, metric) do update set target_value = excluded.target_value`,
-          [emp, month, metric, v, sess.userId]);
+          `insert into targets(employee_id, period_month, metric, target_value, set_by, starts_on, ends_on)
+             values ($1, date_trunc('month',$5::date), $2, $3, $4, $5, $6)
+           on conflict (employee_id, metric, starts_on)
+             do update set target_value = excluded.target_value, ends_on = excluded.ends_on, set_by = excluded.set_by, period_month = excluded.period_month`,
+          [emp, metric, v, sess.userId, starts, ends]);
         n++;
       }
     });

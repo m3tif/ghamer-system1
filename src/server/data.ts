@@ -176,10 +176,10 @@ export async function myProgress(uid: string, emp: string, month: string) {
     { month_count: number; goal: string | null; handed_off: number; received: number; meetings_completed: number; achievements: { code: string; at: string }[] };
 }
 
-/** Role-aware monthly target + progress: handed-to-sales for tele, deals signed for sales. */
-export async function perfTarget(uid: string, emp: string, month: string) {
-  return (await tx(uid, (c) => c.query("select * from app.perf_target($1,$2)", [emp, month]))).rows[0] as
-    { metric: "handed_off" | "deals_won"; done: number; goal: string | null };
+/** Role-aware target + progress for the employee's currently-active target range (handed-to-sales for tele, deals for sales). */
+export async function perfTarget(uid: string, emp: string) {
+  return (await tx(uid, (c) => c.query("select * from app.perf_target($1)", [emp]))).rows[0] as
+    { metric: "handed_off" | "deals_won"; done: number; goal: string | null; starts_on: string | null; ends_on: string | null };
 }
 export async function archiveMonths(uid: string, emp: string | null) {
   return (await tx(uid, (c) => c.query("select * from app.archive_months($1)", [emp]))).rows as any[];
