@@ -178,7 +178,9 @@ export async function myProgress(uid: string, emp: string, month: string) {
 
 /** Role-aware target + progress for the employee's currently-active target range (handed-to-sales for tele, deals for sales). */
 export async function perfTarget(uid: string, emp: string) {
-  return (await tx(uid, (c) => c.query("select * from app.perf_target($1)", [emp]))).rows[0] as
+  // cast dates to text so they arrive as "YYYY-MM-DD" strings, not JS Date objects
+  return (await tx(uid, (c) => c.query(
+    "select metric, done, goal, to_char(starts_on,'YYYY-MM-DD') starts_on, to_char(ends_on,'YYYY-MM-DD') ends_on from app.perf_target($1)", [emp]))).rows[0] as
     { metric: "handed_off" | "deals_won"; done: number; goal: string | null; starts_on: string | null; ends_on: string | null };
 }
 export async function archiveMonths(uid: string, emp: string | null) {
