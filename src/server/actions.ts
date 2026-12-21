@@ -1128,7 +1128,8 @@ export async function renewContractAction(_: FormState, fd: FormData): Promise<F
   if (!UUID.test(ops)) return { values: vals(fd), error: "عميل غير صالح" };
   if (!start) return { values: vals(fd), error: "حدّد تاريخ بداية التعاقد" };
   if (end && end < start) return { values: vals(fd), error: "تاريخ النهاية لازم يكون بعد البداية" };
-  try { await tx(sess.userId, (c) => c.query("select app.ops_period_add($1,$2,$3,$4)", [ops, start, end || null, s(fd, "note") || null])); }
+  const packages = fd.getAll("packages").map(String).filter(Boolean);
+  try { await tx(sess.userId, (c) => c.query("select app.ops_period_add($1,$2,$3,$4,$5)", [ops, start, end || null, s(fd, "note") || null, packages.length ? packages : null])); }
   catch (e) { return fail(e, fd); }
   revalidatePath("/operations", "layout"); revalidatePath("/clients", "layout");
   return { ok: "تم تسجيل مدة التعاقد" };
@@ -1140,7 +1141,8 @@ export async function editPeriodAction(_: FormState, fd: FormData): Promise<Form
   if (!UUID.test(id)) return { values: vals(fd), error: "مدة غير صالحة" };
   if (!start) return { values: vals(fd), error: "حدّد تاريخ بداية التعاقد" };
   if (end && end < start) return { values: vals(fd), error: "تاريخ النهاية لازم يكون بعد البداية" };
-  try { await tx(sess.userId, (c) => c.query("select app.ops_period_update($1,$2,$3,$4)", [id, start, end || null, s(fd, "note") || null])); }
+  const packages = fd.getAll("packages").map(String).filter(Boolean);
+  try { await tx(sess.userId, (c) => c.query("select app.ops_period_update($1,$2,$3,$4,$5)", [id, start, end || null, s(fd, "note") || null, packages.length ? packages : null])); }
   catch (e) { return fail(e, fd); }
   revalidatePath("/operations", "layout"); revalidatePath("/clients", "layout");
   return { ok: "تم تعديل المدة" };

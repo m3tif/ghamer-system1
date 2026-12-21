@@ -60,7 +60,7 @@ export default async function OpsClient({ params }: { params: Promise<{ id: stri
               {r.assign_note && row("ملاحظة التحويل", r.assign_note)}
             </dl>
           </Card>
-          <Card title="مدة التعاقد والتجديد"><OpsPeriods uid={s.userId} opsId={id} canEdit={!!(await opsClientGet(s.userId, id))} /></Card>
+          <Card title="مدة التعاقد والتجديد"><OpsPeriods uid={s.userId} opsId={id} canEdit={!!(await opsClientGet(s.userId, id))} services={await servicesList(s.userId)} /></Card>
         </div>
       </div>
     </>

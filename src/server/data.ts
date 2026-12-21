@@ -428,7 +428,7 @@ export async function opsContractFiles(uid: string, ops: string) {
 }
 
 export async function opsPeriods(uid: string, ops: string) {
-  try { return (await tx(uid, (c) => c.query("select id, to_char(start_date,'YYYY-MM-DD') start_date, to_char(end_date,'YYYY-MM-DD') end_date, note, by_name, created_at from app.ops_periods($1)", [ops]))).rows as
-    { id: string; start_date: string; end_date: string | null; note: string | null; by_name: string | null; created_at: string }[]; }
+  try { return (await tx(uid, (c) => c.query("select id, to_char(start_date,'YYYY-MM-DD') start_date, to_char(end_date,'YYYY-MM-DD') end_date, note, coalesce(packages,'{}') packages, by_name, created_at from app.ops_periods($1)", [ops]))).rows as
+    { id: string; start_date: string; end_date: string | null; note: string | null; packages: string[]; by_name: string | null; created_at: string }[]; }
   catch { return []; }
 }
