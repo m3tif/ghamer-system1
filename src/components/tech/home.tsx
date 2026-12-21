@@ -95,7 +95,8 @@ function TaskLine({ t, today, who = false }: { t: TaskRow; today: string; who?: 
         <span aria-hidden className={`w-1 shrink-0 rounded-full ${PRI_BAR[t.priority] ?? "bg-line"}`} />
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2"><span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${STATUS_DOT[t.status] ?? "bg-ink-300"} ${t.running ? "animate-pulse" : ""}`} />
-            <span className="truncate font-semibold group-hover:text-burgundy-700">{t.title}</span></span>
+            <span className="truncate font-semibold group-hover:text-burgundy-700">{t.title}</span>
+            {t.business_name && <span className="shrink-0 truncate text-xs font-bold text-burgundy-600">— {t.business_name}</span>}</span>
           <span className="mt-0.5 block truncate text-xs text-ink-500">{t.client_name}{service(t) ? ` · ${service(t)}` : ""}{who ? ` · ${t.assignee_name}` : ""} · {t.running ? "العدّاد شغّال" : TASK_STATUS[t.status]}</span>
           {store && <a href={store} target="_blank" rel="noopener noreferrer" dir="ltr"
             className="relative z-10 mt-0.5 inline-flex max-w-full items-center gap-1 text-xs font-medium text-burgundy-600 hover:underline"><span className="truncate">🔗 {t.store_url}</span></a>}
