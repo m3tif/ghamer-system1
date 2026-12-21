@@ -84,22 +84,26 @@ const More = ({ href, children = "الكل" }: { href: string; children?: ReactN
 const Quiet = ({ children }: { children: ReactNode }) => <p className="rounded-xl bg-cream/60 px-4 py-6 text-center text-sm text-ink-500">{children}</p>;
 
 /** one task as a compact row: priority stripe, title, client, who, due chip */
-function TaskLine({ t, today, who = false, extra }: { t: TaskRow; today: string; who?: boolean; extra?: ReactNode }) {
+function TaskLine({ t, today, who = false }: { t: TaskRow; today: string; who?: boolean }) {
   const d = due(t, today);
+  const store = t.store_url ? (/^https?:/.test(t.store_url) ? t.store_url : `https://${t.store_url}`) : null;
   return (
     <li className="relative">
-      <Link href={`/tasks/${t.id}`} className="group flex items-stretch gap-3 rounded-xl border border-transparent px-2 py-2.5 transition hover:border-[#e7dfcf] hover:bg-[#fbf8f2]">
+      <div className="group relative flex items-stretch gap-3 rounded-xl border border-transparent px-2 py-2.5 transition hover:border-[#e7dfcf] hover:bg-[#fbf8f2]">
+        {/* the whole row opens the task; links above it (store) stay clickable via z-10 */}
+        <Link href={`/tasks/${t.id}`} aria-label={t.title} className="absolute inset-0 z-0 rounded-xl" />
         <span aria-hidden className={`w-1 shrink-0 rounded-full ${PRI_BAR[t.priority] ?? "bg-line"}`} />
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2"><span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${STATUS_DOT[t.status] ?? "bg-ink-300"} ${t.running ? "animate-pulse" : ""}`} />
             <span className="truncate font-semibold group-hover:text-burgundy-700">{t.title}</span></span>
           <span className="mt-0.5 block truncate text-xs text-ink-500">{t.client_name}{service(t) ? ` · ${service(t)}` : ""}{who ? ` · ${t.assignee_name}` : ""} · {t.running ? "العدّاد شغّال" : TASK_STATUS[t.status]}</span>
+          {store && <a href={store} target="_blank" rel="noopener noreferrer" dir="ltr"
+            className="relative z-10 mt-0.5 inline-flex max-w-full items-center gap-1 text-xs font-medium text-burgundy-600 hover:underline"><span className="truncate">🔗 {t.store_url}</span></a>}
         </span>
-        <span className="flex shrink-0 flex-col items-end justify-center gap-1">
+        <span className="relative z-10 flex shrink-0 flex-col items-end justify-center gap-1">
           <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${DUE_CLS[d.tone]}`}>{d.text}</span>
-          {extra}
         </span>
-      </Link>
+      </div>
     </li>
   );
 }

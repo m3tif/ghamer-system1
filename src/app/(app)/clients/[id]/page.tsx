@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { requireSession } from "@/lib/auth";
 import { client360, opsClientGet } from "@/server/data";
 import { OpsContract } from "@/components/ops-contract";
+import { OpsPeriods } from "@/components/ops-periods";
 import { Badge, Card, PageHeader, Stat } from "@/components/ui";
 import { fmtDate, fmtDateTime, fmtMins, fmtSar } from "@/lib/format";
 import { CONTRACT_STATUS, CONTRACT_STATUS_TONE, DEAL_STAGE, LEAD_STATUS, MEETING_STATUS, PAYMENT_METHOD, SOURCES, TASK_STATUS, TASK_STATUS_TONE } from "@/lib/labels";
@@ -65,6 +66,7 @@ export default async function Client360({ params }: { params: Promise<{ id: stri
                   {d.show_money && <p className="mt-1 font-semibold tabular-nums">{fmtSar(k.total)}{k.payment_method ? ` · ${PAYMENT_METHOD[k.payment_method] ?? k.payment_method}` : ""}</p>}
                 </li>))}</ul>)}
           </Card>
+          {ops && <Card title="مدة التعاقد والتجديد"><OpsPeriods uid={s.userId} opsId={ops.id} canEdit={!!(await opsClientGet(s.userId, ops.id))} /></Card>}
           <Card title={`التاسكات (${d.tasks.length})`}>
             {d.tasks.length === 0 ? <p className="text-sm text-ink-500">مفيش تاسكات لسه.</p> : (
               <ul className="divide-y divide-line text-sm">{(d.tasks as any[]).map((t) => (

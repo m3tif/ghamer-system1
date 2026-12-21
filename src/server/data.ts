@@ -330,7 +330,7 @@ export async function opsAccountManagers(uid: string) {
 }
 
 // ───────── Phase 3: tasks ─────────
-export type TaskRow = { id: string; ops_id: string; client_name: string; title: string; service_name: string | null; assignee_id: string; assignee_name: string; role_name: string | null;
+export type TaskRow = { id: string; ops_id: string; client_name: string; store_url: string | null; title: string; service_name: string | null; assignee_id: string; assignee_name: string; role_name: string | null;
   priority: string; status: string; start_date: string | null; due_date: string | null; estimated_hours: string | null; minutes: number; running: boolean; late: boolean; revisions: number;
   created_by_name: string | null; account_manager_name: string | null; submitted_at: string | null; created_at: string };
 export async function taskList(uid: string, scope: "mine" | "all" = "all", opsId: string | null = null) {
@@ -424,5 +424,11 @@ export async function portalStageDefaults(uid: string) {
 
 export async function opsContractFiles(uid: string, ops: string) {
   try { return (await tx(uid, (c) => c.query("select * from app.ops_contract_files($1)", [ops]))).rows as { id: string; filename: string; size_bytes: number; by_name: string | null; created_at: string; can_delete: boolean }[]; }
+  catch { return []; }
+}
+
+export async function opsPeriods(uid: string, ops: string) {
+  try { return (await tx(uid, (c) => c.query("select id, to_char(start_date,'YYYY-MM-DD') start_date, to_char(end_date,'YYYY-MM-DD') end_date, note, by_name, created_at from app.ops_periods($1)", [ops]))).rows as
+    { id: string; start_date: string; end_date: string | null; note: string | null; by_name: string | null; created_at: string }[]; }
   catch { return []; }
 }
