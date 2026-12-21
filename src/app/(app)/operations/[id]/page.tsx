@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { OpsClientEdit } from "@/components/ops-client-edit";
+import { OpsPeriods } from "@/components/ops-periods";
+import { opsClientGet } from "@/server/data";
 import { notFound } from "next/navigation";
 import { can, requireSession } from "@/lib/auth";
 import { opsSteps } from "@/server/data";
@@ -58,6 +60,7 @@ export default async function OpsClient({ params }: { params: Promise<{ id: stri
               {r.assign_note && row("ملاحظة التحويل", r.assign_note)}
             </dl>
           </Card>
+          <Card title="مدة التعاقد والتجديد"><OpsPeriods uid={s.userId} opsId={id} canEdit={!!(await opsClientGet(s.userId, id))} /></Card>
         </div>
       </div>
     </>
