@@ -1134,6 +1134,28 @@ export async function renewContractAction(_: FormState, fd: FormData): Promise<F
   return { ok: "تم تسجيل مدة التعاقد" };
 }
 
+export async function editPeriodAction(_: FormState, fd: FormData): Promise<FormState> {
+  const sess = await requireSession();
+  const id = s(fd, "period_id"); const start = s(fd, "start_date"), end = s(fd, "end_date");
+  if (!UUID.test(id)) return { values: vals(fd), error: "مدة غير صالحة" };
+  if (!start) return { values: vals(fd), error: "حدّد تاريخ بداية التعاقد" };
+  if (end && end < start) return { values: vals(fd), error: "تاريخ النهاية لازم يكون بعد البداية" };
+  try { await tx(sess.userId, (c) => c.query("select app.ops_period_update($1,$2,$3,$4)", [id, start, end || null, s(fd, "note") || null])); }
+  catch (e) { return fail(e, fd); }
+  revalidatePath("/operations", "layout"); revalidatePath("/clients", "layout");
+  return { ok: "تم تعديل المدة" };
+}
+
+export async function deletePeriodAction(_: FormState, fd: FormData): Promise<FormState> {
+  const sess = await requireSession();
+  const id = s(fd, "period_id");
+  if (!UUID.test(id)) return { error: "مدة غير صالحة" };
+  try { await tx(sess.userId, (c) => c.query("select app.ops_period_delete($1)", [id])); }
+  catch (e) { return { error: mapError(e) }; }
+  revalidatePath("/operations", "layout"); revalidatePath("/clients", "layout");
+  return { ok: "اتمسحت المدة" };
+}
+
 /** Super admin: change an employee's role (and his direct manager) — permissions apply on his next page load. */
 export async function setEmployeeRoleAction(_: FormState, fd: FormData): Promise<FormState> {
   const sess = await requireSession();
