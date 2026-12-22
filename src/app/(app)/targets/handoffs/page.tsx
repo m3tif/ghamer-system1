@@ -38,7 +38,7 @@ export default async function HandoffBreakdown({ searchParams }: { searchParams:
               const st = STATUS[r.status] ?? { label: r.status, tone: "ink" as const };
               const detail = r.status === "rejected"
                 ? [r.reject_reason ? (REJECT_REASON[r.reject_reason] ?? r.reject_reason) : null, r.reject_note].filter(Boolean).join(" — ")
-                : [r.accept_reason, r.brief].filter(Boolean).join(" — ");
+                : [r.accept_reason, r.brief, r.sales_note].filter(Boolean).join(" — ");
               return (
                 <tr key={r.lead_id}>
                   <td className={td}><Link href={`/leads/${r.lead_id}`} className="font-medium text-burgundy-700 hover:underline">{r.business_name || r.client_name}</Link>

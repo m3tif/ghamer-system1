@@ -9,7 +9,7 @@ import { Badge, Card, PageHeader } from "@/components/ui";
 import { ActionForm, Field, Hidden, SelectField, TextArea } from "@/components/forms";
 import { Dialog } from "@/components/dialog";
 import { DealActions } from "@/components/deal-actions";
-import { acceptHandoffAction, correctAttributionAction, handoffAction, logCallAction, rejectHandoffAction, setTemperatureAction, transferLeadAction, updateClientAction, updateContactsAction } from "@/server/actions";
+import { acceptHandoffAction, correctAttributionAction, handoffAction, logCallAction, rejectHandoffAction, setSalesNoteAction, setTemperatureAction, transferLeadAction, updateClientAction, updateContactsAction } from "@/server/actions";
 import { fmtDateTime, getTimezone, tzLabel } from "@/lib/format";
 import { CALL_STATUSES, DEAL_STAGE, FOLLOWUP_STATUS, HANDOFF_STATUS, HANDOFF_TONE, LEAD_STATUS, LEAD_STATUS_TONE, REJECT_REASON, SOURCES, TEMPERATURE, TEMPERATURE_TONE } from "@/lib/labels";
 
@@ -114,6 +114,14 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
                 <div className="md:col-span-2"><TextArea label="بريف العميل للسيلز" name="sales_brief" rows={2} defaultValue={lead.sales_brief ?? ""} hint="نبذة للسيلز عن العميل واحتياجه — بتظهرله وقت المراجعة وفي تفصيل التحويلات. اختياري." /></div>
                 <Field label={`موعد المتابعة القادمة — ${tz}`} name="next_followup" type="datetime-local" hint="اختياري. مطلوب مع «يحتاج متابعة»" />
                 <Field label="سبب المتابعة" name="followup_reason" />
+              </ActionForm>
+            </Card>)}
+
+          {(lead.assigned_sales_id === s.userId || ["super_admin", "general_manager", "sales_manager"].includes(s.role)) && (
+            <Card title="بريف السيلز عن العميل">
+              <ActionForm action={setSalesNoteAction} submit="حفظ البريف" tone="quiet">
+                <Hidden name="lead_id" value={id} />
+                <TextArea label="بريفك عن العميل" name="note" rows={3} defaultValue={lead.sales_note ?? ""} hint="تقييمك وخطتك للعميل — بيظهر في تفصيل التحويلات للإدارة. تقدر تعدّله في أي وقت." />
               </ActionForm>
             </Card>)}
 

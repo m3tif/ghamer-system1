@@ -446,6 +446,15 @@ export async function rejectHandoffAction(_: FormState, fd: FormData): Promise<F
   revalidatePath("/assigned"); revalidatePath("/");
   redirect("/assigned?tab=rejected&ok=rejected");
 }
+export async function setSalesNoteAction(_: FormState, fd: FormData): Promise<FormState> {
+  const sess = await requireSession();
+  const id = s(fd, "lead_id");
+  if (!UUID.test(id)) return { error: "عميل غير صالح" };
+  try { await tx(sess.userId, (c) => c.query("select app.set_sales_note($1,$2)", [id, s(fd, "note") || null])); }
+  catch (e) { return fail(e, fd); }
+  revalidatePath(`/leads/${id}`);
+  return { ok: "تم حفظ بريف السيلز" };
+}
 export async function setTemperatureAction(_: FormState, fd: FormData): Promise<FormState> {
   const sess = await requireSession();
   const t = s(fd, "temperature");
