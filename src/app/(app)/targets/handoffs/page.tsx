@@ -20,7 +20,7 @@ export default async function HandoffBreakdown({ searchParams }: { searchParams:
   const { emp, from, to } = await searchParams;
   if (!emp || !from || !to) return <Empty title="بيانات ناقصة" />;
   const name = (await employeeList(s.userId)).find((e: any) => e.id === emp)?.full_name ?? "الموظف";
-  const rows = await handoffBreakdown(s.userId, emp, from, to);
+  const rows = await handoffBreakdown(s.userId, emp, from, to) as any[];
   const n = (st: string) => rows.filter((r) => r.status === st).length;
   return (
     <>
@@ -33,7 +33,7 @@ export default async function HandoffBreakdown({ searchParams }: { searchParams:
       </div>
       {rows.length === 0 ? <Empty title="مفيش تحويلات في المدة دي" /> : (
         <Card>
-          <Table head={["العميل", "المرسَل له", "الحالة", "السبب / البريف", "التاريخ"]}>
+          <Table head={["العميل", "المرسَل له", "الحالة", "بريف التيلي", "السبب / البريف", "التاريخ"]}>
             {rows.map((r) => {
               const st = STATUS[r.status] ?? { label: r.status, tone: "ink" as const };
               const detail = r.status === "rejected"
@@ -45,6 +45,7 @@ export default async function HandoffBreakdown({ searchParams }: { searchParams:
                     {r.business_name && <span className="block text-xs text-ink-500">{r.client_name}</span>}</td>
                   <td className={td}>{r.to_name ?? "—"}</td>
                   <td className={td}><Badge tone={st.tone}>{st.label}</Badge></td>
+                  <td className={td + " max-w-xs whitespace-pre-wrap text-sm"}>{r.sales_brief || "—"}</td>
                   <td className={td + " whitespace-pre-wrap text-sm"}>{detail || "—"}</td>
                   <td className={td + " text-xs text-ink-500"}>{fmtDateTime(r.decided_at ?? r.handed_at)}</td>
                 </tr>);

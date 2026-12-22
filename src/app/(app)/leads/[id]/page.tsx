@@ -51,6 +51,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
         <div className="mb-5 rounded-lg border-2 border-warn/50 bg-warn/5 p-4">
           <p className="font-bold">عميل بانتظار قرارك</p>
           <p className="mt-0.5 text-sm text-ink-500">حوّله {handoff.from_name} في {fmtDateTime(handoff.handed_at)}{handoff.note ? ` · ${handoff.note}` : ""}. لا يُعتبر مقبولًا حتى تقبله.</p>
+          {lead.sales_brief && <div className="mt-2 rounded-md border border-burgundy-600/30 bg-burgundy-600/5 p-2.5 text-sm"><span className="font-semibold">بريف التيلي عن العميل:</span> <span className="whitespace-pre-wrap">{lead.sales_brief}</span></div>}
           <div className="mt-3 flex flex-wrap gap-2">
             <Dialog trigger="قبول العميل" title="قبول العميل" tone="primary">
               <ActionForm action={acceptHandoffAction} submit="تأكيد القبول" tone="quiet">
@@ -110,6 +111,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
                 <SelectField label="نتيجة المكالمة" name="status" empty="بدون تغيير الحالة" options={CALL_STATUSES.map((k) => ({ value: k, label: LEAD_STATUS[k] }))} />
                 <div />
                 <div className="md:col-span-2"><TextArea label="ملاحظات المكالمة" name="note" required /></div>
+                <div className="md:col-span-2"><TextArea label="بريف العميل للسيلز" name="sales_brief" rows={2} defaultValue={lead.sales_brief ?? ""} hint="نبذة للسيلز عن العميل واحتياجه — بتظهرله وقت المراجعة وفي تفصيل التحويلات. اختياري." /></div>
                 <Field label={`موعد المتابعة القادمة — ${tz}`} name="next_followup" type="datetime-local" hint="اختياري. مطلوب مع «يحتاج متابعة»" />
                 <Field label="سبب المتابعة" name="followup_reason" />
               </ActionForm>

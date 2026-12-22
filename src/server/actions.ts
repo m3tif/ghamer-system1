@@ -138,8 +138,8 @@ export async function logCallAction(_: FormState, fd: FormData): Promise<FormSta
       await c.query("insert into lead_activities(lead_id, kind, status_from, status_to, note, created_by) values ($1,'call',$2,$3,$4,$5)",
         [id, cur.lead_status, status || cur.lead_status, note, sess.userId]);
       await c.query("update follow_ups set status = 'done', completed_at = now() where lead_id = $1 and status = 'open' and owner_id = $2", [id, sess.userId]);
-      await c.query("update leads set lead_status = $2, last_contact_at = now(), updated_by = $3, next_followup_at = $4 where id = $1",
-        [id, status || cur.lead_status, sess.userId, next]);
+      await c.query("update leads set lead_status = $2, last_contact_at = now(), updated_by = $3, next_followup_at = $4, sales_brief = coalesce($5, sales_brief) where id = $1",
+        [id, status || cur.lead_status, sess.userId, next, s(fd, "sales_brief") || null]);
       await c.query("select app.add_lead_note($1,$2,'call')", [id, note]);   // kept in the notes history, never overwrites an older note
       if (next) await c.query("insert into follow_ups(lead_id, owner_id, due_at, reason, created_by) values ($1,$2,$3,$4,$2)", [id, sess.userId, next, why]);
     });
