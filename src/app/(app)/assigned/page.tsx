@@ -6,7 +6,7 @@ import { notFound } from "next/navigation";
 import { assignedLeads } from "@/server/data";
 import { acceptHandoffAction, rejectHandoffAction } from "@/server/actions";
 import { Badge, Card, Empty, PageHeader } from "@/components/ui";
-import { ActionForm, Hidden, SelectField, TextArea } from "@/components/forms";
+import { ActionForm, Field, Hidden, SelectField, TextArea } from "@/components/forms";
 import { Dialog } from "@/components/dialog";
 import { fmtDateTime } from "@/lib/format";
 import { LEAD_STATUS, LEAD_STATUS_TONE, REJECT_REASON, SERVICES, SOURCES, TEMPERATURE, TEMPERATURE_TONE } from "@/lib/labels";
@@ -50,8 +50,14 @@ export default async function Assigned({ searchParams }: { searchParams: Promise
                 {l.call_notes && <div className="sm:col-span-2"><dt className="text-ink-500">آخر ملاحظات المكالمة</dt><dd className="whitespace-pre-wrap">{l.call_notes}</dd></div>}
               </dl>
               <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
-                <form action={acceptHandoffAction}><input type="hidden" name="lead_id" value={l.lead_id} />
-                  <button className="rounded-md bg-ok px-5 py-2 text-sm font-semibold text-white hover:opacity-90">قبول العميل</button></form>
+                <Dialog trigger="قبول العميل" title={`قبول العميل — ${l.name}`} tone="primary">
+                  <ActionForm action={acceptHandoffAction} submit="تأكيد القبول" tone="quiet">
+                    <Hidden name="lead_id" value={l.lead_id} />
+                    <TextArea label="بريف عن العميل" name="brief" rows={3} required hint="اكتب نبذة عن العميل واحتياجه عشان تفضل في السجل" />
+                    <Field label="سبب القبول (اختياري)" name="reason" placeholder="مثال: العميل جاهز ومهتم" />
+                    <p className="text-xs text-ink-500">بيتسجّل البريف والسبب مع العميل، ويظهر لمن أرسله وللإدارة.</p>
+                  </ActionForm>
+                </Dialog>
                 <Dialog trigger="رفض العميل" title={`رفض العميل — ${l.name}`} tone="danger">
                   <ActionForm action={rejectHandoffAction} submit="تأكيد الرفض" tone="quiet">
                     <Hidden name="lead_id" value={l.lead_id} />

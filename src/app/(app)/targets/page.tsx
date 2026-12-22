@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { can, requirePerm, requireSession } from "@/lib/auth";
 import { employeeList, perfTarget } from "@/server/data";
 import { Card, Empty, PageHeader, Progress, Table, td } from "@/components/ui";
@@ -37,7 +38,9 @@ export default async function Targets() {
             <tr key={e.id}><td className={td + " font-medium"}>{e.full_name}</td><td className={td}>{e.role_name_ar}</td>
               <td className={td}>{metricLabel}</td>
               <td className={td + " text-xs text-ink-500"}>{starts && ends ? `${fmtDay(starts)} ← ${fmtDay(ends)}` : "—"}</td>
-              <td className={td}>{fmtNum(done)}</td>
+              <td className={td}>{e.role_code === "tele_sales"
+                ? <Link href={`/targets/handoffs?emp=${e.id}&from=${starts ?? firstOfMonth}&to=${ends ?? endOfMonth}`} className="font-semibold text-burgundy-700 hover:underline">{fmtNum(done)} ↗</Link>
+                : fmtNum(done)}</td>
               <td className={td}>{target == null ? <span className="text-ink-500">غير محدد</span> : fmtNum(target)}</td>
               <td className={td + " min-w-40"}>{target ? <Progress value={done} max={target} /> : "—"}</td>
               {editable && <td className={td}>{starts ? <DeleteTarget employee={e.id} startsOn={starts} name={e.full_name} /> : null}</td>}</tr>))}

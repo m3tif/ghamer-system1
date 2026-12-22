@@ -427,10 +427,12 @@ export async function assignHandoffAction(_: FormState, fd: FormData): Promise<F
   revalidatePath("/distribution");
   return { ok: "تم توزيع العميل وإشعار الموظف المستلم" };
 }
-export async function acceptHandoffAction(fd: FormData) {
+export async function acceptHandoffAction(_: FormState, fd: FormData): Promise<FormState> {
   const sess = await requireSession();
-  try { await tx(sess.userId, (c) => c.query("select app.accept_handoff($1)", [s(fd, "lead_id")])); }
-  catch (e) { redirect(`/assigned?error=${encodeURIComponent(mapError(e))}`); }
+  const brief = s(fd, "brief");
+  if (!brief) return { values: vals(fd), error: "اكتب بريف عن العميل قبل القبول" };
+  try { await tx(sess.userId, (c) => c.query("select app.accept_handoff($1,$2,$3)", [s(fd, "lead_id"), s(fd, "reason") || null, brief])); }
+  catch (e) { return fail(e, fd); }
   revalidatePath("/assigned"); revalidatePath("/"); revalidatePath(`/leads/${s(fd, "lead_id")}`);
   redirect("/assigned?tab=accepted&ok=accepted");
 }

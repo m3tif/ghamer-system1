@@ -52,8 +52,14 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
           <p className="font-bold">عميل بانتظار قرارك</p>
           <p className="mt-0.5 text-sm text-ink-500">حوّله {handoff.from_name} في {fmtDateTime(handoff.handed_at)}{handoff.note ? ` · ${handoff.note}` : ""}. لا يُعتبر مقبولًا حتى تقبله.</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <form action={acceptHandoffAction}><input type="hidden" name="lead_id" value={id} />
-              <button className="rounded-md bg-ok px-4 py-2 text-sm font-semibold text-white hover:opacity-90">قبول العميل</button></form>
+            <Dialog trigger="قبول العميل" title="قبول العميل" tone="primary">
+              <ActionForm action={acceptHandoffAction} submit="تأكيد القبول" tone="quiet">
+                <Hidden name="lead_id" value={id} />
+                <TextArea label="بريف عن العميل" name="brief" rows={3} required hint="اكتب نبذة عن العميل واحتياجه عشان تفضل في السجل" />
+                <Field label="سبب القبول (اختياري)" name="reason" placeholder="مثال: العميل جاهز ومهتم" />
+                <p className="text-xs text-ink-500">بيتسجّل البريف والسبب مع العميل، ويظهر لمن أرسله وللإدارة.</p>
+              </ActionForm>
+            </Dialog>
             <Dialog trigger="رفض العميل" title="رفض العميل" tone="danger">
               <ActionForm action={rejectHandoffAction} submit="تأكيد الرفض" tone="quiet">
                 <Hidden name="lead_id" value={id} />

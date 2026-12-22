@@ -176,6 +176,13 @@ export async function myProgress(uid: string, emp: string, month: string) {
     { month_count: number; goal: string | null; handed_off: number; received: number; meetings_completed: number; achievements: { code: string; at: string }[] };
 }
 
+/** A tele's handoffs in a date range: which sales each lead went to, who accepted/rejected, with reasons and brief. */
+export async function handoffBreakdown(uid: string, emp: string, from: string, to: string) {
+  try { return (await tx(uid, (c) => c.query("select lead_id, client_name, business_name, to_name, status, reject_reason, reject_note, accept_reason, brief, handed_at, decided_at from app.handoff_breakdown($1,$2,$3)", [emp, from, to]))).rows as
+    { lead_id: string; client_name: string; business_name: string | null; to_name: string | null; status: string; reject_reason: string | null; reject_note: string | null; accept_reason: string | null; brief: string | null; handed_at: string; decided_at: string | null }[]; }
+  catch { return []; }
+}
+
 /** Role-aware target + progress for the employee's currently-active target range (handed-to-sales for tele, deals for sales). */
 export async function perfTarget(uid: string, emp: string) {
   // cast dates to text so they arrive as "YYYY-MM-DD" strings, not JS Date objects
