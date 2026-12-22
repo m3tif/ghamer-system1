@@ -3,6 +3,7 @@ import { employeeList, handoffBreakdown } from "@/server/data";
 import { Badge, Card, Empty, PageHeader, Table, td } from "@/components/ui";
 import { fmtDate, fmtDateTime } from "@/lib/format";
 import { REJECT_REASON } from "@/lib/labels";
+import { PrintButton } from "@/components/print-button";
 import Link from "next/link";
 
 export const metadata = { title: "تفصيل التحويلات للسيلز" };
@@ -24,7 +25,10 @@ export default async function HandoffBreakdown({ searchParams }: { searchParams:
   const n = (st: string) => rows.filter((r) => r.status === st).length;
   return (
     <>
-      <PageHeader title={`تحويلات ${name} للسيلز`} sub={`من ${fmtDate(from)} إلى ${fmtDate(to)}`} />
+      <div className="flex items-start justify-between gap-3">
+        <PageHeader title={`تحويلات ${name} للسيلز`} sub={`من ${fmtDate(from)} إلى ${fmtDate(to)}`} />
+        <div className="pt-1"><PrintButton /></div>
+      </div>
       <div className="mb-4 flex flex-wrap gap-2 text-sm">
         <span className="rounded-lg bg-cream px-3 py-1.5 font-semibold">الإجمالي: {rows.length}</span>
         <span className="rounded-lg bg-ok/10 px-3 py-1.5 font-semibold text-ok">قبل: {n("accepted")}</span>

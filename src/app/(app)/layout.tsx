@@ -51,9 +51,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     </div>
   );
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[224px_minmax(0,1fr)]">
+    <div className="min-h-screen lg:grid lg:grid-cols-[224px_minmax(0,1fr)] print:block">
       {/* phone / tablet: top bar with a menu */}
-      <header className="sticky top-0 z-30 bg-charcoal text-white lg:hidden">
+      <header className="sticky top-0 z-30 bg-charcoal text-white lg:hidden print:hidden">
         <div className="flex items-center justify-between px-4 py-3">
           <Link href="/" className="text-lg font-extrabold">غامر <span className="text-burgundy-200">CRM</span></Link>
           <details className="group relative">
@@ -67,7 +67,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
       </header>
       {/* laptop / desktop: fixed side menu */}
-      <aside className="hidden bg-charcoal px-3 py-4 text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
+      <aside className="hidden bg-charcoal px-3 py-4 text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col print:!hidden">
         <Link href="/" className="mb-4 px-3 text-xl font-extrabold">غامر <span className="text-burgundy-200">CRM</span></Link>
         <nav aria-label="القائمة الرئيسية" className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">{nav}</nav>
         <div className="mt-3 shrink-0 border-t border-white/10 px-3 pt-4">{who}</div>
