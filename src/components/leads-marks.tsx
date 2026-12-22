@@ -22,10 +22,19 @@ export function LeadsMarks({ manualActive }: { manualActive: boolean }) {
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => setManual(manualActive), [manualActive]);
 
+  const pending = useRef(0);
   const say = useCallback((ok: boolean, text: string) => { setMsg({ ok, text }); if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(() => setMsg(null), 2500); }, []);
   const enqueue = useCallback((fn: () => Promise<{ ok: boolean; error?: string }>, okText?: string) => {
-    queue.current = queue.current.then(async () => { try { const r = await fn(); if (!r.ok) say(false, r.error ?? "تعذّر الحفظ"); else if (okText) say(true, okText); } catch { say(false, "تعذّر الحفظ. تأكد من الاتصال"); } });
+    // hold the auto-refresh until every queued colour/order save has committed, so a refresh never wipes an unsaved paint
+    pending.current++;
+    document.body.setAttribute("data-hold-refresh", "saving");
+    queue.current = queue.current.then(async () => {
+      try { const r = await fn(); if (!r.ok) say(false, r.error ?? "تعذّر الحفظ"); else if (okText) say(true, okText); }
+      catch { say(false, "تعذّر الحفظ. تأكد من الاتصال"); }
+      finally { if (--pending.current <= 0) { pending.current = 0; document.body.removeAttribute("data-hold-refresh"); } }
+    });
   }, [say]);
+  useEffect(() => () => { document.body.removeAttribute("data-hold-refresh"); }, []);  // never leave the hold on if we unmount mid-save
 
   // ───── paint ─────
   useEffect(() => {
