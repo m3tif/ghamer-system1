@@ -31,7 +31,10 @@ export default async function Targets() {
   const endOfMonth = `${lastOfMonth.getFullYear()}-${String(lastOfMonth.getMonth() + 1).padStart(2, "0")}-${String(lastOfMonth.getDate()).padStart(2, "0")}`;
   return (
     <>
-      <PageHeader title="التارجت" sub="لكل موظف تارجت بمدة تحددها: التيلي سيلز على عدد العملاء اللي يحوّلهم للسيلز، والسيلز على عدد العقود اللي يقفلها." />
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <PageHeader title="التارجت" sub="لكل موظف تارجت بمدة تحددها: التيلي سيلز على عدد العملاء اللي يحوّلهم للسيلز، والسيلز على عدد العقود اللي يقفلها." />
+        <Link href={`/targets/handoffs/all?from=${firstOfMonth}&to=${endOfMonth}`} className="mt-1 shrink-0 rounded-md border border-line bg-white px-3 py-1.5 text-sm font-medium hover:bg-cream">🖨 طباعة تحويلات الكل</Link>
+      </div>
       {rows.length === 0 ? <Empty title="لا يوجد موظفون لعرض تارجتهم" /> : (
         <Table head={["الموظف", "الدور", "المقياس", "المدة", "المنجز", "التارجت", "التقدم", ...(editable ? [""] : [])]}>
           {rows.map(({ e, metricLabel, done, target, starts, ends }) => (
