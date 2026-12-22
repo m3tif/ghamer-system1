@@ -46,6 +46,7 @@ export default async function Assigned({ searchParams }: { searchParams: Promise
                 <div><dt className="text-ink-500">أرسله</dt><dd className="font-medium">{l.from_name} · {fmtDateTime(l.handed_at)}</dd></div>
                 <div><dt className="text-ink-500">المصدر</dt><dd className="font-medium">{SOURCES[l.original_source] ?? l.original_source}</dd></div>
                 {l.required_services?.length > 0 && <div className="sm:col-span-2"><dt className="text-ink-500">الخدمات المطلوبة</dt><dd className="font-medium">{l.required_services.map((x: string) => SERVICES[x] ?? x).join("، ")}</dd></div>}
+                {l.sales_brief && <div className="sm:col-span-2 rounded-md border border-burgundy-600/30 bg-burgundy-600/5 p-2.5"><dt className="font-semibold text-burgundy-700">بريف التيلي عن العميل</dt><dd className="mt-0.5 whitespace-pre-wrap">{l.sales_brief}</dd></div>}
                 {l.note && <div className="sm:col-span-2"><dt className="text-ink-500">ملاحظة المرسِل</dt><dd className="whitespace-pre-wrap">{l.note}</dd></div>}
                 {l.call_notes && <div className="sm:col-span-2"><dt className="text-ink-500">آخر ملاحظات المكالمة</dt><dd className="whitespace-pre-wrap">{l.call_notes}</dd></div>}
               </dl>

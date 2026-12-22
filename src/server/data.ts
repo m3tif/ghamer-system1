@@ -86,7 +86,7 @@ export async function assignedLeads(uid: string, tab: "pending" | "accepted" | "
   return tx(uid, async (c) => {
     if (tab === "pending") {
       return (await c.query(
-        `select h.id handoff_id, l.id lead_id, c.id client_id, c.name, c.business_name, l.lead_temperature, l.required_services, l.call_notes, l.lead_status, h.note, h.handed_at,
+        `select h.id handoff_id, l.id lead_id, c.id client_id, c.name, c.business_name, l.lead_temperature, l.required_services, l.call_notes, l.sales_brief, l.lead_status, h.note, h.handed_at,
                 app.emp_name(h.from_employee_id) from_name, c.original_source,
                 (select cc.phone from client_contacts cc where cc.client_id = c.id and cc.phone is not null order by cc.is_primary desc limit 1) phone
          from lead_handoffs h join leads l on l.id = h.lead_id join clients c on c.id = l.client_id
