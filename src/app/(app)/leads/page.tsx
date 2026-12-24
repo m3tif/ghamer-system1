@@ -59,7 +59,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   const tabCls = (on: boolean) => `rounded-md px-3.5 py-2 text-sm ${on ? "bg-burgundy-600 font-semibold text-white" : "border border-line bg-white hover:bg-cream"}`;
   return (
     <>
-      <PageHeader title={tab === "received" ? "الداتا المستلمة" : tab === "transferred" ? "الداتا المنقولة" : tab === "recycle" ? "الباشا بيمسي" : employee ? "العملاء اللي ضفتهم" : "العملاء"}
+      <PageHeader title={tab === "received" ? "الداتا المستلمة" : tab === "transferred" ? "الداتا المنقولة" : tab === "recycle" ? "داتا الباشا بيمسي" : employee ? "العملاء اللي ضفتهم" : "العملاء"}
         sub={tab === "recycle" ? `${total} عميل داتا معاد توزيعها عليك` : tab === "transferred" ? `${total} عميل اتنقلوا ليك من موظف تاني` : tab !== "received" && counts && employee ? `أضفت ${counts.total} عميل · ${counts.this_month} هذا الشهر · حوّلت ${counts.handed_off} (قُبل ${counts.accepted}، رُفض ${counts.rejected})` : tab === "received" ? `${total} عميل وصلوك من الإدارة عن طريق توزيع الداتا (منفصلين عن اللي ضفتهم بنفسك)` : tab === "mine" ? `${total} سجل ضمن صلاحياتك` : undefined}
         actions={can(s, "leads.create") ? <ButtonLink href="/leads/new">+ تسجيل عميل جديد</ButtonLink> : null} />
       {sp.handed && <p role="status" className="mb-4 rounded-md border border-ok/30 bg-ok/5 px-3 py-2 text-sm text-ok">تم إرسال العميل إلى السيلز. لا يُعتبر مقبولًا حتى يقرر السيلز، وستصلك نتيجة القرار في الإشعارات.</p>}
@@ -68,7 +68,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           <Link href="/leads" role="tab" aria-selected={tab === "mine"} className={tabCls(tab === "mine")}>{isTele ? "العملاء اللي ضفتهم" : "عملائي الحاليون"}</Link>
           {isTele && <Link href="/leads?tab=received" role="tab" aria-selected={tab === "received"} className={tabCls(tab === "received")}>الداتا المستلمة</Link>}
           {isTele && <Link href="/leads?tab=transferred" role="tab" aria-selected={tab === "transferred"} className={tabCls(tab === "transferred")}>الداتا المنقولة</Link>}
-          {isTele && <Link href="/leads?tab=recycle" role="tab" aria-selected={tab === "recycle"} className={tabCls(tab === "recycle")}>الباشا بيمسي</Link>}
+          {isTele && <Link href="/leads?tab=recycle" role="tab" aria-selected={tab === "recycle"} className={tabCls(tab === "recycle")}>داتا الباشا بيمسي</Link>}
           <Link href="/leads?tab=handed" role="tab" aria-selected={tab === "handed"} className={tabCls(tab === "handed")}>تم تحويلها إلى السيلز</Link>
         </div>)}
       {inList ? (<>
