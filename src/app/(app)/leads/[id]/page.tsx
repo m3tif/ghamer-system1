@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { can, requirePerm, requireSession } from "@/lib/auth";
 import { DeleteLead, HideLead } from "@/components/leads-cells";
-import { assignable, getLead, salesReps } from "@/server/data";
+import { assignable, getLead, leadBlockedHandoff, salesReps } from "@/server/data";
 import { Badge, Card, PageHeader } from "@/components/ui";
 import { ActionForm, Field, Hidden, SelectField, TextArea } from "@/components/forms";
 import { Dialog } from "@/components/dialog";
@@ -29,7 +29,9 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
   const phones = contacts.filter((c: any) => c.phone);
   const get = (label: string) => phones.find((c: any) => c.label === label)?.phone ?? "";
   const pendingForMe = handoff?.status === "pending_review" && handoff.to_employee_id === s.userId;
-  const canSend = can(s, "leads.handoff") && !lead.handed_off_at && !["Not Interested", "Invalid Contact", "Pending Sales Review", "Accepted by Sales", "Meeting Scheduled", "Meeting Completed"].includes(lead.lead_status) && !handoff?.status?.startsWith("pending");
+  const canSendBase = can(s, "leads.handoff") && !lead.handed_off_at && !["Not Interested", "Invalid Contact", "Pending Sales Review", "Accepted by Sales", "Meeting Scheduled", "Meeting Completed"].includes(lead.lead_status) && !handoff?.status?.startsWith("pending");
+  const blockActive = can(s, "leads.handoff") ? await leadBlockedHandoff(s.userId, id) : false;
+  const canSend = canSendBase && !blockActive;
   const needsStatus = !["Interested", "Qualified Lead", "Rejected by Sales"].includes(lead.lead_status);
   const rejected = lead.lead_status === "Rejected by Sales" && handoff?.status === "rejected";
 
@@ -92,6 +94,11 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
               {handoff && <div><dt className="text-ink-500">التحويل إلى السيلز</dt><dd><Badge tone={HANDOFF_TONE[handoff.status]}>{HANDOFF_STATUS[handoff.status]}</Badge></dd></div>}
             </dl>
           </Card>
+
+          {canSendBase && blockActive && (
+            <Card title="إرسال العميل إلى السيلز">
+              <p className="rounded-md bg-cream px-3 py-2 text-sm text-ink-600">الرقم ده بتاع عميل فعلي شغال معانا، فمينفعش يتبعت للسيلز.</p>
+            </Card>)}
 
           {canSend && (
             <Card title={rejected ? "إرسال العميل من جديد إلى السيلز" : "إرسال العميل إلى السيلز"}>

@@ -13,6 +13,7 @@ export type LeadRow = {
   handed_off: boolean; dup_attempts: number; total: number; hidden_at: string | null; hidden_by_name: string | null; hidden_reason: string | null;
   pos: number | null; colors: Record<string, string>;
   received_at: string | null; received_from: string | null; batch_name: string | null; source: string | null;
+  block_handoff?: boolean;
 };
 export async function listLeads(uid: string, o: LeadFilter) {
   const size = PAGE_SIZES.includes(o.size ?? 0) ? o.size! : PAGE_SIZES[0];
@@ -22,10 +23,19 @@ export async function listLeads(uid: string, o: LeadFilter) {
   // a query is treated as a phone number only when it is made of digits/separators (not when a name contains digits)
   const asDigits = q ? toLatinDigits(q) : "";
   const phone = q && /^[+\d\s().-]{3,}$/.test(asDigits) && asDigits.replace(/\D/g, "").length >= 3 ? asDigits.replace(/\D/g, "") : null;
-  const r = await tx(uid, (c) => c.query(
-    "select * from app.list_leads($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)",
-    [phone ? null : q, phone, o.status || null, o.month || null, o.creator || null, o.sales || null, o.temp || null, o.sort || null, o.dir || null, size, offset, o.hidden || null, o.scope || null]));
-  const rows = r.rows as LeadRow[];
+  const rows = await tx(uid, async (c) => {
+    const res = await c.query(
+      "select * from app.list_leads($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)",
+      [phone ? null : q, phone, o.status || null, o.month || null, o.creator || null, o.sales || null, o.temp || null, o.sort || null, o.dir || null, size, offset, o.hidden || null, o.scope || null]);
+    const list = res.rows as LeadRow[];
+    if (list.length) {
+      // mark leads whose phone belongs to a real working client (has operations) — these can't be handed to sales
+      const b = await c.query("select id from app.leads_active_client($1::uuid[])", [list.map((x) => x.id)]);
+      const blocked = new Set<string>(b.rows.map((x: { id: string }) => x.id));
+      for (const row of list) row.block_handoff = blocked.has(row.id);
+    }
+    return list;
+  });
   return { rows, total: rows[0]?.total ?? 0, page, size };
 }
 
@@ -56,6 +66,10 @@ export async function getLead(uid: string, id: string) {
     return { lead, contacts, stores, activities, assignments, meetings, followUps: follow_ups, deal: deal ?? null, handoff: handoff ?? null };
   });
 }
+
+/** true when a single lead's phone belongs to a real working client (has operations) — cannot be handed to sales */
+export const leadBlockedHandoff = (uid: string, id: string) =>
+  tx(uid, (c) => c.query("select 1 from app.leads_active_client($1::uuid[]) limit 1", [[id]])).then((r) => r.rows.length > 0);
 
 export const salesReps = (uid: string) => tx(uid, (c) => c.query("select * from app.sales_reps()")).then((r) => r.rows as { id: string; full_name: string }[]);
 export const assignable = (uid: string) => tx(uid, (c) => c.query("select * from app.assignable_employees()")).then((r) => r.rows as { id: string; full_name: string; role_code: string }[]);

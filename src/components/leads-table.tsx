@@ -43,7 +43,9 @@ export function LeadRows({ rows, startIndex = 0, q, canEdit, canSend, reps, wide
             const month = toLocalInput(r.created_at).slice(0, 7);
             const followLabel = r.next_followup_at ? toLocalInput(r.next_followup_at).replace("T", " ") : undefined;
             const zebra = r.hidden_at ? "bg-bad/5 opacity-75" : i % 2 ? "bg-cream/40" : "bg-white";
-            const sendable = canSend && !r.handed_off && !SENDABLE_DEAD.includes(r.lead_status);
+            const eligibleSend = canSend && !r.handed_off && !SENDABLE_DEAD.includes(r.lead_status);
+            const sendable = eligibleSend && !r.block_handoff;
+            const blockedSend = eligibleSend && !!r.block_handoff;
             const watching = !!me && r.handed_off && r.original_creator_id === me && r.assigned_sales_id !== me;   // the Tele who handed it over: can look, not edit
             const editable = canEdit && !watching;
             return (
@@ -117,6 +119,7 @@ export function LeadRows({ rows, startIndex = 0, q, canEdit, canSend, reps, wide
                     {canHide && <HideLead leadId={r.id} name={r.name} hidden={!!r.hidden_at} className="!px-2 !py-0.5 !text-xs" />}
                     {canDelete && <DeleteLead clientId={r.client_id} name={r.name} className="!px-2 !py-0.5 !text-xs" />}
                     {sendable && <SendToSales leadId={r.id} name={r.name} currentStatus={r.lead_status} reps={reps} className="!px-2 !py-0.5 !text-xs" />}
+                    {blockedSend && <span className="rounded-md bg-cream px-2 py-0.5 text-[11px] text-ink-500" title="الرقم ده عميل فعلي شغال معانا، مينفعش يتبعت للسيلز">عميل شغال معانا</span>}
                   </div>
                 </td>
               </tr>);
