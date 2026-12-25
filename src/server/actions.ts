@@ -501,8 +501,10 @@ export async function quickEditAction(_: FormState, fd: FormData): Promise<FormS
       if (["Pending Sales Review", "Accepted by Sales", "Meeting Scheduled", "Meeting Completed"].includes(cur.lead_status) && status && status !== cur.lead_status)
         throw new Error("status is managed by the Sales workflow");
       const newStatus = status || cur.lead_status;
+      // «الداتا الجديدة» does not show the old temperature, so an empty choice there means "leave it", not "clear it"
+      const newTemp = temp || (s(fd, "fresh") === "1" ? cur.lead_temperature : null);
       const r = await c.query("update leads set lead_status = $2, lead_temperature = $3, updated_by = $4 where id = $1",
-        [id, newStatus, temp || null, sess.userId]);
+        [id, newStatus, newTemp, sess.userId]);
       // "has WhatsApp?" — optional; only touched when the field was in the form (yes / no / not known)
       if (fd.has("whatsapp")) {
         const w = s(fd, "whatsapp");
@@ -733,11 +735,13 @@ export async function resetLeadOrderAction(): Promise<Ack> {
 
 // ───────── notes history ─────────
 export type LeadNote = { id: string; body: string; created_at: string; by_name: string | null; source: string; deleted_at: string | null; deleted_by_name: string | null; delete_reason: string | null };
-export async function leadNotesAction(leadId: string): Promise<{ notes: LeadNote[]; canDelete: boolean } | { error: string }> {
+export async function leadNotesAction(leadId: string, fresh = false): Promise<{ notes: LeadNote[]; canDelete: boolean } | { error: string }> {
   const sess = await requireSession();
   if (!/^[0-9a-f-]{36}$/.test(leadId)) return { error: "عميل غير صالح" };
   try {
-    const rows = (await tx(sess.userId, (c) => c.query("select * from app.lead_notes($1)", [leadId]))).rows;
+    const rows = (await tx(sess.userId, (c) => c.query(
+      `select n.* from app.lead_notes($1) n where not $2::boolean
+         or n.created_at >= coalesce((select l.recycled_at from leads l where l.id = $1), '-infinity'::timestamptz)`, [leadId, fresh === true]))).rows;
     return { notes: rows.map((r: any) => ({ ...r, created_at: new Date(r.created_at).toISOString(), deleted_at: r.deleted_at ? new Date(r.deleted_at).toISOString() : null })), canDelete: sess.role === "super_admin" };
   } catch { return { error: "تعذّر تحميل الملاحظات" }; }
 }

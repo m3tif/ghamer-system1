@@ -56,11 +56,12 @@ export function LeadRows({ rows, startIndex = 0, q, canEdit, canSend, reps, wide
           </td>
           <td className={`${cell} whitespace-nowrap`}>{r.phone ? <CopyPhone phone={r.phone} /> : <span className="text-ink-300">—</span>}
             {r.has_whatsapp === true && <span className="ms-1 rounded bg-ok/10 px-1.5 py-0.5 text-[11px] font-semibold text-ok" title="عنده واتساب">واتساب ✓</span>}</td>
+          <td className={`${cell} w-2/5 min-w-56`}>{canEdit && !r.handed_off ? <FreshNote leadId={r.id} name={r.name} note={r.new_note ?? null} />
+            : r.new_note ? <span className="line-clamp-1">{r.new_note}</span> : <span className="text-ink-300">—</span>}</td>
           <td className={`${cell} whitespace-nowrap`}>
             <div className="flex items-center gap-1.5">
               <Link href={`/leads/${r.id}`} className="rounded-md border border-line bg-white px-2 py-0.5 text-xs font-medium hover:bg-cream">فتح</Link>
-              {canEdit && <FreshNote leadId={r.id} name={r.name} className="!px-2 !py-0.5 !text-xs" />}
-              {sendable && <SendToSales leadId={r.id} name={r.name} currentStatus={r.lead_status} reps={reps} className="!px-2 !py-0.5 !text-xs" />}
+              {sendable && <SendToSales fresh leadId={r.id} name={r.name} currentStatus={r.lead_status} reps={reps} className="!px-2 !py-0.5 !text-xs" />}
             </div>
           </td>
         </tr>);
@@ -164,6 +165,7 @@ export function LeadsTable({ rows, q, sort, dir, tz, more, ...ctx }: RowsCtx & {
             <tr>
               <th scope="col" className={th}>العميل</th>
               <th scope="col" className={th}>رقم الهاتف</th>
+              <th scope="col" className={th}>الملاحظات</th>
               <th scope="col" className={th}>إجراءات</th>
             </tr>
           </thead>

@@ -21,7 +21,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const data = await getLead(s.userId, id);
   if (!data) notFound();
-  const { lead, contacts, stores, activities, assignments, followUps, deal, handoff } = data;
+  const { lead, contacts, stores, activities, assignments, deal, handoff } = data;
   const canEdit = can(s, "leads.edit");
   const reps = can(s, "leads.handoff") ? await salesReps(s.userId) : [];
   const targets = can(s, "leads.transfer") ? await assignable(s.userId) : [];
@@ -36,6 +36,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
   const rejected = lead.lead_status === "Rejected by Sales" && handoff?.status === "rejected";
   // "الداتا الجديدة": a tele works a recycled lead as if it were fresh — hide its history and old-client signals
   const freshView = s.role === "tele_sales" && !!lead.recycle_batch;
+  const followUps = freshView ? data.followUps.filter((f: any) => new Date(f.created_at) >= new Date(lead.recycled_at)) : data.followUps;
 
   return (
     <>
@@ -107,7 +108,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
             <Card title={rejected ? "إرسال العميل من جديد إلى السيلز" : "إرسال العميل إلى السيلز"}>
               <ActionForm action={handoffAction} submit="إرسال العميل" className="grid gap-4 md:grid-cols-2">
                 <Hidden name="lead_id" value={id} />
-                {needsStatus && <SelectField label="تقييم العميل قبل الإرسال" name="status" required defaultValue="Interested" options={[{ value: "Interested", label: LEAD_STATUS["Interested"] }, { value: "Qualified Lead", label: LEAD_STATUS["Qualified Lead"] }]} hint={`الحالة الحالية: ${LEAD_STATUS[lead.lead_status]}. ستُحدَّث وتُسجَّل في سجل العميل.`} />}
+                {needsStatus && <SelectField label="تقييم العميل قبل الإرسال" name="status" required defaultValue="Interested" options={[{ value: "Interested", label: LEAD_STATUS["Interested"] }, { value: "Qualified Lead", label: LEAD_STATUS["Qualified Lead"] }]} hint={freshView ? undefined : `الحالة الحالية: ${LEAD_STATUS[lead.lead_status]}. ستُحدَّث وتُسجَّل في سجل العميل.`} />}
                 <SelectField label="المستلم" name="to" required defaultValue="admin" options={[{ value: "admin", label: "إرسال للإدارة لتوزيعه" }, ...reps.map((r) => ({ value: r.id, label: r.full_name }))]} />
                 <TextArea label="ملاحظة للسيلز" name="note" rows={2} placeholder="مثال: العميل مهتم بإدارة السوشيال ميديا ويفضل التواصل مساءً" />
                 <p className="md:col-span-2 text-xs text-ink-500">لا يُعتبر العميل مقبولًا بمجرد الإرسال. القرار النهائي (قبول أو رفض) عند السيلز، وتتابعين النتيجة من «تم تحويلها».</p>
@@ -135,10 +136,9 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
               </ActionForm>
             </Card>)}
 
-          {!freshView && (
           <Card title="سجل الملاحظات">
-            <NotesHistory leadId={id} />
-          </Card>)}
+            <NotesHistory leadId={id} fresh={freshView} />
+          </Card>
 
           {!freshView && (
           <Card title="سجل النشاط">

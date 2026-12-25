@@ -35,7 +35,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   const emps = wide ? (await employeeList(s.userId)).filter((e: any) => ["tele_sales", "sales_rep", "tele_sales_manager", "sales_manager"].includes(e.role_code)) : [];
   const canHand = can(s, "leads.handoff");
   const [list, counts, allOutcomes, reps] = await Promise.all([
-    inList ? listLeads(s.userId, { q: f.q, status, size: CHUNK, offset: 0, month, creator, sales: salesF, temp, sort, dir, hidden: hiddenF, scope: f.scope }) : { rows: [], total: 0 },
+    inList ? listLeads(s.userId, { q: f.q, status, size: CHUNK, offset: 0, month, creator, sales: salesF, temp, sort, dir, hidden: hiddenF, scope: f.scope, fresh }) : { rows: [], total: 0 },
     employee ? addedCounts(s.userId, s.userId) : null,
     tab === "handed" ? myOutcomes(s.userId, f.q) : [],
     canHand ? salesReps(s.userId) : [],
@@ -101,7 +101,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           {filtered && <Link href="/leads" className="text-sm text-burgundy-600 underline">مسح الفلاتر</Link>}
         </form>
         {isTele && f.q && <p className="mb-2 rounded-md bg-cream px-3 py-1.5 text-xs text-charcoal">🔎 البحث شغال على كل عملائك: اللي ضفتهم، والداتا المستلمة، واللي حوّلتيهم للسيلز.</p>}
-        <p className="mb-2 text-xs text-ink-500">{total} نتيجة · التواريخ بـ{tz} · اضغط على اسم العميل لفتحه، وعلى الحالة أو الدرجة أو الشهر لتصفية الجدول، وعلى الملاحظات لتعديلها.</p>
+        <p className="mb-2 text-xs text-ink-500">{fresh ? `${total} نتيجة · اضغط على اسم العميل لفتحه، وعلى خانة الملاحظات لإضافة ملاحظة.` : `${total} نتيجة · التواريخ بـ${tz} · اضغط على اسم العميل لفتحه، وعلى الحالة أو الدرجة أو الشهر لتصفية الجدول، وعلى الملاحظات لتعديلها.`}</p>
         {canHide && creator && month && (
           <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-line bg-white px-3 py-2 text-sm">
             <span className="text-ink-500">إجراء جماعي لهذا الموظف والشهر:</span>

@@ -5,7 +5,7 @@ const esc = (s: string) => s.replace(/[\\%_]/g, "\\$&");
 export const PAGE_SIZE = 20;
 
 export const PAGE_SIZES = [25, 50, 100];
-export type LeadFilter = { q?: string; status?: string; page?: number; size?: number; offset?: number; month?: string; creator?: string; sales?: string; temp?: string; sort?: string; dir?: string; hidden?: string; scope?: string };
+export type LeadFilter = { q?: string; status?: string; page?: number; size?: number; offset?: number; month?: string; creator?: string; sales?: string; temp?: string; sort?: string; dir?: string; hidden?: string; scope?: string; fresh?: boolean };
 export type LeadRow = {
   id: string; client_id: string; name: string; business_name: string | null; phone: string | null; store_url: string | null;
   lead_status: string; lead_temperature: string | null; call_notes: string | null; next_followup_at: string | null; created_at: string; has_whatsapp: boolean | null;
@@ -14,6 +14,7 @@ export type LeadRow = {
   pos: number | null; colors: Record<string, string>;
   received_at: string | null; received_from: string | null; batch_name: string | null; source: string | null;
   block_handoff?: boolean;
+  new_note?: string | null;   // «الداتا الجديدة»: last note written after the lead was given out again
 };
 export async function listLeads(uid: string, o: LeadFilter) {
   const size = PAGE_SIZES.includes(o.size ?? 0) ? o.size! : PAGE_SIZES[0];
@@ -33,6 +34,13 @@ export async function listLeads(uid: string, o: LeadFilter) {
       const b = await c.query("select id from app.leads_active_client($1::uuid[])", [list.map((x) => x.id)]);
       const blocked = new Set<string>(b.rows.map((x: { id: string }) => x.id));
       for (const row of list) row.block_handoff = blocked.has(row.id);
+      if (o.fresh) {
+        const n = await c.query(`select distinct on (n.lead_id) n.lead_id, n.body from lead_notes n join leads l on l.id = n.lead_id
+          where n.lead_id = any($1::uuid[]) and n.deleted_at is null and (l.recycled_at is null or n.created_at >= l.recycled_at)
+          order by n.lead_id, n.created_at desc, n.id desc`, [list.map((x) => x.id)]);
+        const notes = new Map<string, string>(n.rows.map((x: { lead_id: string; body: string }) => [x.lead_id, x.body]));
+        for (const row of list) row.new_note = notes.get(row.id) ?? null;
+      }
     }
     return list;
   });

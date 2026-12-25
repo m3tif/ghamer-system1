@@ -7,14 +7,14 @@ import { fmtDateTime } from "@/lib/format";
 const SOURCE: Record<string, string> = { call: "مكالمة", register: "عند الإضافة", import: "من الملف", distribution: "من التوزيع", history: "من السجل القديم", current: "من السجل القديم", note: "" };
 
 /** Full notes history of a lead (newest first). Every note keeps who wrote it and when; nothing is overwritten. */
-export function NotesHistory({ leadId, max }: { leadId: string; max?: number }) {
+export function NotesHistory({ leadId, max, fresh = false }: { leadId: string; max?: number; fresh?: boolean }) {
   const [data, setData] = useState<{ notes: LeadNote[]; canDelete: boolean } | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [all, setAll] = useState(false);
   const load = useCallback(async () => {
-    const r = await leadNotesAction(leadId);
+    const r = await leadNotesAction(leadId, fresh);
     if ("error" in r) setErr(r.error); else { setErr(null); setData(r); }
-  }, [leadId]);
+  }, [leadId, fresh]);
   useEffect(() => { void load(); }, [load]);
   if (err) return <p role="alert" className="text-sm text-bad">{err}</p>;
   if (!data) return <p className="text-sm text-ink-500">جارٍ تحميل الملاحظات…</p>;

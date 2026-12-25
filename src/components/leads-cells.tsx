@@ -67,8 +67,8 @@ export function QuickEdit({ lead, children, className = "", followupLabel }: { l
   );
 }
 
-export function SendToSales({ leadId, name, currentStatus, reps, className = "" }: {
-  leadId: string; name: string; currentStatus: string; reps: { id: string; full_name: string }[]; className?: string;
+export function SendToSales({ leadId, name, currentStatus, reps, className = "", fresh = false }: {
+  fresh?: boolean; leadId: string; name: string; currentStatus: string; reps: { id: string; full_name: string }[]; className?: string;
 }) {
   const needsStatus = !["Interested", "Qualified Lead", "Rejected by Sales"].includes(currentStatus);
   return (
@@ -77,7 +77,7 @@ export function SendToSales({ leadId, name, currentStatus, reps, className = "" 
         <Hidden name="lead_id" value={leadId} />
         {needsStatus && <SelectField label="تقييم العميل قبل الإرسال" name="status" required defaultValue="Interested"
           options={[{ value: "Interested", label: LEAD_STATUS["Interested"] }, { value: "Qualified Lead", label: LEAD_STATUS["Qualified Lead"] }]}
-          hint={`الحالة الحالية: ${LEAD_STATUS[currentStatus] ?? currentStatus}. ستُحدَّث وتُسجَّل في سجل العميل.`} />}
+          hint={fresh ? undefined : `الحالة الحالية: ${LEAD_STATUS[currentStatus] ?? currentStatus}. ستُحدَّث وتُسجَّل في سجل العميل.`} />}
         <SelectField label="المستلم" name="to" required defaultValue="admin" options={[{ value: "admin", label: "إرسال للإدارة لتوزيعه" }, ...reps.map((r) => ({ value: r.id, label: r.full_name }))]} />
         <TextArea label="ملاحظة للسيلز" name="note" rows={3} placeholder="مثال: العميل مهتم بإدارة السوشيال ميديا ويفضل التواصل مساءً" />
         <p className="text-xs text-ink-500">لا يُعتبر العميل مقبولًا بمجرد الإرسال. القرار (قبول أو رفض) عند السيلز، وتتابع النتيجة من «تم تحويلها إلى السيلز».</p>
@@ -86,16 +86,18 @@ export function SendToSales({ leadId, name, currentStatus, reps, className = "" 
   );
 }
 
-/** Quick "add a note" for the fresh «الداتا الجديدة» tab — adds a new note (and optional status/follow-up) without showing any old history. */
-export function FreshNote({ leadId, name, className = "" }: { leadId: string; name: string; className?: string }) {
+/** Notes cell of «الداتا الجديدة»: same look as the normal notes cell, but only with what was written since the lead was given out. */
+export function FreshNote({ leadId, name, note }: { leadId: string; name: string; note: string | null }) {
   return (
-    <Dialog trigger="ملاحظة" title={`إضافة ملاحظة: ${name}`} triggerClass={className} tone="quiet">
-      <ActionForm action={quickEditAction} submit="حفظ الملاحظة" className="grid gap-4">
-        <Hidden name="lead_id" value={leadId} />
-        <div className="md:col-span-2"><TextArea label="ملاحظة جديدة" name="notes" rows={3} required placeholder="اكتب ملاحظتك عن العميل" /></div>
+    <Dialog trigger={note ? <span className="line-clamp-1 text-start">{note}</span> : <span className="text-ink-300">＋ أضف ملاحظة</span>} title={`ملاحظات: ${name}`} tone="quiet"
+      triggerClass="!block !w-full !whitespace-normal !border-transparent !bg-transparent !px-1 !py-0 !text-start !font-normal hover:!bg-cream">
+      <ActionForm action={quickEditAction} submit="حفظ" className="grid gap-4 md:grid-cols-2">
+        <Hidden name="lead_id" value={leadId} /><Hidden name="fresh" value="1" />
+        <div className="md:col-span-2"><TextArea label="إضافة ملاحظة جديدة" name="notes" rows={3} required placeholder="اكتب ملاحظتك عن العميل" /></div>
+        <div className="md:col-span-2"><p className="mb-1 text-sm font-medium">سجل الملاحظات</p><NotesHistory leadId={leadId} fresh /></div>
         <SelectField label="الحالة (اختياري)" name="status" empty="بدون تغيير" options={EDIT_STATUS.map((k) => ({ value: k, label: LEAD_STATUS[k] }))} />
-        <SelectField label="درجة العميل (اختياري)" name="temperature" empty="غير مصنّف" options={Object.entries(TEMPERATURE).map(([value, label]) => ({ value, label }))} />
-        <Field label="موعد متابعة (اختياري)" name="next_followup" type="datetime-local" />
+        <SelectField label="درجة العميل (اختياري)" name="temperature" empty="بدون تغيير" options={Object.entries(TEMPERATURE).map(([value, label]) => ({ value, label }))} />
+        <Field label="موعد متابعة (اختياري)" name="next_followup" type="datetime-local" hint="مطلوب مع «يحتاج متابعة»" />
         <Field label="سبب المتابعة" name="followup_reason" />
       </ActionForm>
     </Dialog>
