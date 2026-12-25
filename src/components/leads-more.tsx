@@ -65,7 +65,7 @@ export function MoreRows({ query, initialCount, total, stamp }: { query: LeadQue
     <>
       {chunks.map((n, i) => <Fragment key={i}>{n}</Fragment>)}
       {loaded < total && (
-        <tr data-more><td ref={sentinel} colSpan={13} className="px-3 py-3 text-center text-xs text-ink-500">
+        <tr data-more><td ref={sentinel} colSpan={query.tab === "recycle" ? 3 : 13} className="px-3 py-3 text-center text-xs text-ink-500">
           {err ? <span role="alert" className="text-bad">{err} </span> : <span role="status">جارٍ تحميل المزيد… ({loaded} من {total})</span>}
           <button type="button" onClick={() => void load()} className="ms-2 rounded-md border border-line bg-white px-2 py-0.5 text-xs hover:bg-cream">تحميل المزيد</button>
         </td></tr>)}

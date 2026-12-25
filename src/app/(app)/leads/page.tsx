@@ -31,6 +31,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   const isTele = s.role === "tele_sales";
   const tab = sp.tab === "handed" && can(s, "leads.handoff") ? "handed" : sp.tab === "received" && isTele ? "received" : sp.tab === "transferred" && isTele ? "transferred" : sp.tab === "recycle" && isTele ? "recycle" : "mine";
   const inList = tab !== "handed";
+  const fresh = tab === "recycle";
   const emps = wide ? (await employeeList(s.userId)).filter((e: any) => ["tele_sales", "sales_rep", "tele_sales_manager", "sales_manager"].includes(e.role_code)) : [];
   const canHand = can(s, "leads.handoff");
   const [list, counts, allOutcomes, reps] = await Promise.all([
@@ -59,8 +60,8 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   const tabCls = (on: boolean) => `rounded-md px-3.5 py-2 text-sm ${on ? "bg-burgundy-600 font-semibold text-white" : "border border-line bg-white hover:bg-cream"}`;
   return (
     <>
-      <PageHeader title={tab === "received" ? "الداتا المستلمة" : tab === "transferred" ? "الداتا المنقولة" : tab === "recycle" ? "داتا الباشا بيمسي" : employee ? "العملاء اللي ضفتهم" : "العملاء"}
-        sub={tab === "recycle" ? `${total} عميل داتا معاد توزيعها عليك` : tab === "transferred" ? `${total} عميل اتنقلوا ليك من موظف تاني` : tab !== "received" && counts && employee ? `أضفت ${counts.total} عميل · ${counts.this_month} هذا الشهر · حوّلت ${counts.handed_off} (قُبل ${counts.accepted}، رُفض ${counts.rejected})` : tab === "received" ? `${total} عميل وصلوك من الإدارة عن طريق توزيع الداتا (منفصلين عن اللي ضفتهم بنفسك)` : tab === "mine" ? `${total} سجل ضمن صلاحياتك` : undefined}
+      <PageHeader title={tab === "received" ? "الداتا المستلمة" : tab === "transferred" ? "الداتا المنقولة" : tab === "recycle" ? "الداتا الجديدة" : employee ? "العملاء اللي ضفتهم" : "العملاء"}
+        sub={tab === "recycle" ? `${total} عميل جديد في قايمتك` : tab === "transferred" ? `${total} عميل اتنقلوا ليك من موظف تاني` : tab !== "received" && counts && employee ? `أضفت ${counts.total} عميل · ${counts.this_month} هذا الشهر · حوّلت ${counts.handed_off} (قُبل ${counts.accepted}، رُفض ${counts.rejected})` : tab === "received" ? `${total} عميل وصلوك من الإدارة عن طريق توزيع الداتا (منفصلين عن اللي ضفتهم بنفسك)` : tab === "mine" ? `${total} سجل ضمن صلاحياتك` : undefined}
         actions={can(s, "leads.create") ? <ButtonLink href="/leads/new">+ تسجيل عميل جديد</ButtonLink> : null} />
       {sp.handed && <p role="status" className="mb-4 rounded-md border border-ok/30 bg-ok/5 px-3 py-2 text-sm text-ok">تم إرسال العميل إلى السيلز. لا يُعتبر مقبولًا حتى يقرر السيلز، وستصلك نتيجة القرار في الإشعارات.</p>}
       {(canHand || isTele) && (
@@ -68,7 +69,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           <Link href="/leads" role="tab" aria-selected={tab === "mine"} className={tabCls(tab === "mine")}>{isTele ? "العملاء اللي ضفتهم" : "عملائي الحاليون"}</Link>
           {isTele && <Link href="/leads?tab=received" role="tab" aria-selected={tab === "received"} className={tabCls(tab === "received")}>الداتا المستلمة</Link>}
           {isTele && <Link href="/leads?tab=transferred" role="tab" aria-selected={tab === "transferred"} className={tabCls(tab === "transferred")}>الداتا المنقولة</Link>}
-          {isTele && <Link href="/leads?tab=recycle" role="tab" aria-selected={tab === "recycle"} className={tabCls(tab === "recycle")}>داتا الباشا بيمسي</Link>}
+          {isTele && <Link href="/leads?tab=recycle" role="tab" aria-selected={tab === "recycle"} className={tabCls(tab === "recycle")}>الداتا الجديدة</Link>}
           <Link href="/leads?tab=handed" role="tab" aria-selected={tab === "handed"} className={tabCls(tab === "handed")}>تم تحويلها إلى السيلز</Link>
         </div>)}
       {inList ? (<>
@@ -107,15 +108,15 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
             <HideMonth emp={creator} empName={emps.find((e: any) => e.id === creator)?.full_name ?? "الموظف"} month={sp.month!} hide={hiddenF !== "hidden"} count={total} />
             {s.role === "super_admin" && <DeleteMonth emp={creator} empName={emps.find((e: any) => e.id === creator)?.full_name ?? "الموظف"} month={sp.month!} count={total} />}
           </div>)}
-        {rows.length > 0 && (
+        {rows.length > 0 && !fresh && (
           // both tool bars stay on screen while scrolling the list
           <div className="sticky top-14 z-20 mb-2 space-y-1.5 rounded-lg bg-cream/95 pb-1 shadow-md backdrop-blur lg:top-2" data-testid="leads-tools">
             <CopyToolbar total={Number(total)} />
             <LeadsMarks manualActive={sort === "manual"} />
           </div>)}
-        {rows.length > 0 && <LeadsHScroll />}
+        {rows.length > 0 && !fresh && <LeadsHScroll />}
         {rows.length === 0 ? <Empty title="لا توجد نتائج" hint={filtered ? "جرّب تغيير البحث أو الفلاتر." : "سجّل أول عميل ليظهر هنا."} /> : (
-          <LeadsTable rows={rows} q={q} sort={sort} dir={dir} canHide={canHide} canDelete={s.role === "super_admin"} me={s.userId} canEdit={can(s, "leads.edit")} canSend={canHand} reps={reps} tz={tz} wide={wide}
+          <LeadsTable rows={rows} q={q} sort={sort} dir={dir} canHide={canHide} canDelete={s.role === "super_admin"} me={s.userId} canEdit={can(s, "leads.edit")} canSend={canHand} reps={reps} tz={tz} wide={wide} fresh={fresh}
             more={<MoreRows key={JSON.stringify(q) + ':' + total} query={q} initialCount={rows.length} total={Number(total)} stamp={Date.now()} />} />)}
       </>) : (<>
         <form className="mb-3 flex flex-wrap items-center gap-2" role="search">

@@ -34,13 +34,15 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
   const canSend = canSendBase && !blockActive;
   const needsStatus = !["Interested", "Qualified Lead", "Rejected by Sales"].includes(lead.lead_status);
   const rejected = lead.lead_status === "Rejected by Sales" && handoff?.status === "rejected";
+  // "الداتا الجديدة": a tele works a recycled lead as if it were fresh — hide its history and old-client signals
+  const freshView = s.role === "tele_sales" && !!lead.recycle_batch;
 
   return (
     <>
       <PageHeader title={lead.name} sub={lead.business_name ?? undefined}
         actions={<>
-          <Badge tone={LEAD_STATUS_TONE[lead.lead_status]}>{LEAD_STATUS[lead.lead_status]}</Badge>
-          {lead.lead_temperature && <Badge tone={TEMPERATURE_TONE[lead.lead_temperature]}>{TEMPERATURE[lead.lead_temperature]}</Badge>}
+          {!freshView && <Badge tone={LEAD_STATUS_TONE[lead.lead_status]}>{LEAD_STATUS[lead.lead_status]}</Badge>}
+          {!freshView && lead.lead_temperature && <Badge tone={TEMPERATURE_TONE[lead.lead_temperature]}>{TEMPERATURE[lead.lead_temperature]}</Badge>}
           {lead.hidden_at && <Badge tone="bad">مخفي عن الموظفين</Badge>}
           {["super_admin", "general_manager", "tele_sales_manager", "sales_manager"].includes(s.role) && <HideLead leadId={id} name={lead.name} hidden={!!lead.hidden_at} />}
           {s.role === "super_admin" && <DeleteLead clientId={lead.client_id} name={lead.name} />}
@@ -82,6 +84,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-6">
+          {!freshView && (
           <Card title="الملكية والمصدر">
             <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 xl:grid-cols-4">
               <div><dt className="text-ink-500">أضافه (ثابت)</dt><dd className="font-semibold">{lead.creator}</dd></div>
@@ -93,7 +96,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
               <div><dt className="text-ink-500">آخر تواصل</dt><dd>{fmtDateTime(lead.last_contact_at)}</dd></div>
               {handoff && <div><dt className="text-ink-500">التحويل إلى السيلز</dt><dd><Badge tone={HANDOFF_TONE[handoff.status]}>{HANDOFF_STATUS[handoff.status]}</Badge></dd></div>}
             </dl>
-          </Card>
+          </Card>)}
 
           {canSendBase && blockActive && (
             <Card title="إرسال العميل إلى السيلز">
@@ -132,10 +135,12 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
               </ActionForm>
             </Card>)}
 
+          {!freshView && (
           <Card title="سجل الملاحظات">
             <NotesHistory leadId={id} />
-          </Card>
+          </Card>)}
 
+          {!freshView && (
           <Card title="سجل النشاط">
             {activities.length === 0 ? <p className="text-sm text-ink-500">لا يوجد نشاط.</p> : (
               <ol className="space-y-3 border-s-2 border-line ps-4">
@@ -150,7 +155,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
                     {a.note && <p className="mt-0.5 whitespace-pre-wrap text-ink-500">{a.note}</p>}
                   </li>))}
               </ol>)}
-          </Card>
+          </Card>)}
         </div>
 
         <div className="space-y-6">
@@ -197,6 +202,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
                   <span className={f.status === "open" && new Date(f.due_at) < new Date() ? "font-semibold text-bad" : "text-ink-500"}>{FOLLOWUP_STATUS[f.status]} · {fmtDateTime(f.due_at)}</span></li>))}</ul>)}
           </Card>
 
+          {!freshView && (
           <Card title="سجل الإسناد">
             <ol className="space-y-2 text-sm">{assignments.map((a: any) => (
               <li key={a.id}><span className="font-medium">{a.kind === "owner" ? "المسؤول" : "السيلز"}:</span> {a.from_name ? `${a.from_name} ← ` : ""}{a.to_name}
@@ -220,7 +226,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
                   <TextArea label="السبب (مطلوب ويُسجَّل في التدقيق)" name="reason" required rows={2} />
                 </ActionForm>
               </details>)}
-          </Card>
+          </Card>)}
         </div>
       </div>
     </>

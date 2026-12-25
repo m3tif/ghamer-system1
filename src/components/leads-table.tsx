@@ -33,10 +33,38 @@ function SortTh({ label, field, q, sort, dir, className = "" }: { label: string;
   );
 }
 
-export type RowsCtx = { q: Q; canEdit: boolean; canSend: boolean; reps: { id: string; full_name: string }[]; wide: boolean; canHide: boolean; canDelete?: boolean; me?: string };
+export type RowsCtx = { q: Q; canEdit: boolean; canSend: boolean; reps: { id: string; full_name: string }[]; wide: boolean; canHide: boolean; canDelete?: boolean; me?: string; fresh?: boolean };
 
 /** Table rows only (used for the first chunk and for the chunks loaded while scrolling). */
-export function LeadRows({ rows, startIndex = 0, q, canEdit, canSend, reps, wide, canHide, canDelete = false, me }: RowsCtx & { rows: LeadRow[]; startIndex?: number }) {
+export function LeadRows({ rows, startIndex = 0, q, canEdit, canSend, reps, wide, canHide, canDelete = false, me, fresh = false }: RowsCtx & { rows: LeadRow[]; startIndex?: number }) {
+  // "الداتا الجديدة": the tele works these as fresh leads — only name + phone + actions, no history or old-client hints
+  if (fresh) {
+    return (<>{rows.map((r, i0) => {
+      const i = i0 + startIndex;
+      const eligibleSend = canSend && !r.handed_off && !SENDABLE_DEAD.includes(r.lead_status);
+      const sendable = eligibleSend && !r.block_handoff;
+      const zebra = i % 2 ? "bg-cream/40" : "bg-white";
+      return (
+        <tr key={r.id} data-row data-lead={r.id} data-name={r.name} data-phone={r.phone ?? ""} className={`${zebra} hover:bg-burgundy-600/5`}>
+          <td className={`${cell} font-semibold`}>
+            <div className="flex items-center gap-1.5">
+              <input type="checkbox" className="row-sel h-4 w-4 shrink-0 accent-burgundy-600" aria-label={`تحديد الصف ${i + 1}`} />
+              <span className="w-5 shrink-0 text-start text-[11px] font-normal text-ink-300" aria-hidden>{i + 1}</span>
+              <Link href={`/leads/${r.id}`} className="truncate text-burgundy-600 hover:underline">{r.name}</Link>
+              {canEdit && <RenameClient leadId={r.id} name={r.name} />}
+            </div>
+          </td>
+          <td className={`${cell} whitespace-nowrap`}>{r.phone ? <CopyPhone phone={r.phone} /> : <span className="text-ink-300">—</span>}
+            {r.has_whatsapp === true && <span className="ms-1 rounded bg-ok/10 px-1.5 py-0.5 text-[11px] font-semibold text-ok" title="عنده واتساب">واتساب ✓</span>}</td>
+          <td className={`${cell} whitespace-nowrap`}>
+            <div className="flex items-center gap-1.5">
+              <Link href={`/leads/${r.id}`} className="rounded-md border border-line bg-white px-2 py-0.5 text-xs font-medium hover:bg-cream">فتح وتسجيل مكالمة</Link>
+              {sendable && <SendToSales leadId={r.id} name={r.name} currentStatus={r.lead_status} reps={reps} className="!px-2 !py-0.5 !text-xs" />}
+            </div>
+          </td>
+        </tr>);
+    })}</>);
+  }
   return (<>{rows.map((r, i0) => {
             const i = i0 + startIndex;
             const url = safeHttpUrl(r.store_url);
@@ -127,6 +155,24 @@ export function LeadRows({ rows, startIndex = 0, q, canEdit, canSend, reps, wide
 }
 
 export function LeadsTable({ rows, q, sort, dir, tz, more, ...ctx }: RowsCtx & { rows: LeadRow[]; sort: string; dir: string; tz: string; more?: React.ReactNode }) {
+  if (ctx.fresh) {
+    return (
+      <div id="leads-table" className="overflow-x-auto rounded-lg border border-line bg-white shadow-sm" tabIndex={0} aria-label="جدول العملاء">
+        <table className="w-full border-separate border-spacing-0 text-sm">
+          <thead>
+            <tr>
+              <th scope="col" className={th}>العميل</th>
+              <th scope="col" className={th}>رقم الهاتف</th>
+              <th scope="col" className={th}>إجراءات</th>
+            </tr>
+          </thead>
+          <tbody>
+            <LeadRows rows={rows} q={q} {...ctx} />
+            {more}
+          </tbody>
+        </table>
+      </div>);
+  }
   return (
     <div id="leads-table" className="overflow-x-auto rounded-lg border border-line bg-white shadow-sm" tabIndex={0} aria-label="جدول العملاء">
       <table className="w-full min-w-[1480px] border-separate border-spacing-0 text-sm">
