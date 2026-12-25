@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui";
-import { CopyLink, CopyPhone, DeleteLead, HideLead, QuickEdit, RenameClient, SendToSales } from "@/components/leads-cells";
+import { CopyLink, CopyPhone, DeleteLead, FreshNote, HideLead, QuickEdit, RenameClient, SendToSales } from "@/components/leads-cells";
 import { fmtDate, fmtDateTime, toLocalInput } from "@/lib/format";
 import { hostOf, safeHttpUrl } from "@/lib/url";
 import { LEAD_STATUS, LEAD_STATUS_TONE, TEMPERATURE, TEMPERATURE_TONE } from "@/lib/labels";
@@ -58,7 +58,8 @@ export function LeadRows({ rows, startIndex = 0, q, canEdit, canSend, reps, wide
             {r.has_whatsapp === true && <span className="ms-1 rounded bg-ok/10 px-1.5 py-0.5 text-[11px] font-semibold text-ok" title="عنده واتساب">واتساب ✓</span>}</td>
           <td className={`${cell} whitespace-nowrap`}>
             <div className="flex items-center gap-1.5">
-              <Link href={`/leads/${r.id}`} className="rounded-md border border-line bg-white px-2 py-0.5 text-xs font-medium hover:bg-cream">فتح وتسجيل مكالمة</Link>
+              <Link href={`/leads/${r.id}`} className="rounded-md border border-line bg-white px-2 py-0.5 text-xs font-medium hover:bg-cream">فتح</Link>
+              {canEdit && <FreshNote leadId={r.id} name={r.name} className="!px-2 !py-0.5 !text-xs" />}
               {sendable && <SendToSales leadId={r.id} name={r.name} currentStatus={r.lead_status} reps={reps} className="!px-2 !py-0.5 !text-xs" />}
             </div>
           </td>

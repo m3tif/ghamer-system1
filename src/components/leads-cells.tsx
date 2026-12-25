@@ -86,6 +86,22 @@ export function SendToSales({ leadId, name, currentStatus, reps, className = "" 
   );
 }
 
+/** Quick "add a note" for the fresh «الداتا الجديدة» tab — adds a new note (and optional status/follow-up) without showing any old history. */
+export function FreshNote({ leadId, name, className = "" }: { leadId: string; name: string; className?: string }) {
+  return (
+    <Dialog trigger="ملاحظة" title={`إضافة ملاحظة: ${name}`} triggerClass={className} tone="quiet">
+      <ActionForm action={quickEditAction} submit="حفظ الملاحظة" className="grid gap-4">
+        <Hidden name="lead_id" value={leadId} />
+        <div className="md:col-span-2"><TextArea label="ملاحظة جديدة" name="notes" rows={3} required placeholder="اكتب ملاحظتك عن العميل" /></div>
+        <SelectField label="الحالة (اختياري)" name="status" empty="بدون تغيير" options={EDIT_STATUS.map((k) => ({ value: k, label: LEAD_STATUS[k] }))} />
+        <SelectField label="درجة العميل (اختياري)" name="temperature" empty="غير مصنّف" options={Object.entries(TEMPERATURE).map(([value, label]) => ({ value, label }))} />
+        <Field label="موعد متابعة (اختياري)" name="next_followup" type="datetime-local" />
+        <Field label="سبب المتابعة" name="followup_reason" />
+      </ActionForm>
+    </Dialog>
+  );
+}
+
 export function HideLead({ leadId, name, hidden, className = "" }: { leadId: string; name: string; hidden: boolean; className?: string }) {
   return (
     <Dialog trigger={hidden ? "إظهار" : "إخفاء"} title={`${hidden ? "إظهار" : "إخفاء"}: ${name}`} triggerClass={className} tone={hidden ? "quiet" : "danger"}>
