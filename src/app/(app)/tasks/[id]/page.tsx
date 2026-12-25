@@ -52,7 +52,7 @@ export default async function Task({ params }: { params: Promise<{ id: string }>
                 <TextArea label="سبب الإلغاء" name="note" rows={2} required />
               </ActionForm>
             </Dialog>)}
-          <Link href={t.can_manage && !solo ? `/operations/${t.ops_id}` : "/tasks"} className="rounded-md border border-line bg-white px-3 py-1.5 text-sm font-medium hover:bg-cream">رجوع</Link></>} />
+          <Link href={t.can_manage && !solo ? `/operations/${t.ops_id}` : t.can_manage ? "/solo-tasks" : "/tasks"} className="rounded-md border border-line bg-white px-3 py-1.5 text-sm font-medium hover:bg-cream">رجوع</Link></>} />
       {t.status === "changes_requested" && <div className="mb-4"><Alert kind="error">مطلوب تعديل: {t.review_note} — {t.reviewed_by_name} · {fmtDateTime(t.reviewed_at)}</Alert></div>}
       {t.status === "cancelled" && <div className="mb-4"><Alert kind="error">التاسك اتلغى — {t.cancelled_by_name} · {fmtDateTime(t.cancelled_at)} — {t.cancel_reason}</Alert></div>}
       {t.status === "approved" && <div className="mb-4"><Alert kind="ok">{t.closed_by_manager ? "التاسك اتقفل إنه تمت" : "التاسك معتمد"} — {t.reviewed_by_name} · {fmtDateTime(t.reviewed_at)}{t.review_note ? ` — ${t.review_note}` : ""}</Alert></div>}

@@ -342,7 +342,7 @@ export async function AmWorkspace({ uid, name, role }: { uid: string; name: stri
             </Panel>)}
         </div>
         <aside className="space-y-6">
-          <Panel title={`تاسكات فردية (${solo.length})`} right={<More href="/tasks?f=solo">الكل / إضافة</More>}>
+          <Panel title={`تاسكات فردية (${solo.length})`} right={<More href="/solo-tasks">الكل / إضافة</More>}>
             {solo.length === 0 ? <Quiet>مفيش تاسكات فردية مفتوحة.</Quiet>
               : <ul className="-mx-2 space-y-0.5">{solo.slice(0, 6).map((t) => <TaskLine key={t.id} t={t} today={today} who />)}</ul>}
           </Panel>

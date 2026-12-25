@@ -885,7 +885,7 @@ export async function saveTaskAction(_: FormState, fd: FormData): Promise<FormSt
     : c.query("select app.task_save($1,$2,$3::jsonb)", [ops, task || null, JSON.stringify(p)])); }
   catch (e) { return { error: mapError(e), values: vals(fd) }; }
   if (!solo) revalidatePath(`/operations/${ops}`);
-  revalidatePath("/tasks"); if (task) revalidatePath(`/tasks/${task}`); revalidatePath("/");
+  revalidatePath("/tasks"); revalidatePath("/solo-tasks"); if (task) revalidatePath(`/tasks/${task}`); revalidatePath("/");
   return { ok: task ? "تم حفظ التعديل" : "تم إنشاء التاسك وإرساله للموظف" };
 }
 async function taskStep(fd: FormData, sql: string, okMsg: string, extra: (fd: FormData) => unknown[] | string = () => []): Promise<FormState> {
@@ -896,7 +896,7 @@ async function taskStep(fd: FormData, sql: string, okMsg: string, extra: (fd: Fo
   if (typeof more === "string") return { error: more, values: vals(fd) };
   try { await tx(sess.userId, (c) => c.query(sql, [id, ...more])); }
   catch (e) { return { error: mapError(e), values: vals(fd) }; }
-  revalidatePath(`/tasks/${id}`); revalidatePath("/tasks"); revalidatePath("/operations", "layout"); revalidatePath("/");
+  revalidatePath(`/tasks/${id}`); revalidatePath("/tasks"); revalidatePath("/solo-tasks"); revalidatePath("/operations", "layout"); revalidatePath("/");
   return { ok: okMsg };
 }
 export async function startTaskAction(_: FormState, fd: FormData): Promise<FormState> { return taskStep(fd, "select app.task_start($1)", "بدأ العدّاد"); }
