@@ -870,8 +870,8 @@ export async function assignOpsAction(_: FormState, fd: FormData): Promise<FormS
 // ───────── Phase 3: tasks ─────────
 export async function saveTaskAction(_: FormState, fd: FormData): Promise<FormState> {
   const sess = await requireSession();
-  const ops = s(fd, "ops_id"), task = s(fd, "task_id");
-  if (!UUID.test(ops) || (task && !UUID.test(task))) return { error: "بيانات غير صالحة" };
+  const ops = s(fd, "ops_id"), task = s(fd, "task_id"), solo = s(fd, "solo") === "1";   // solo = individual task, no client
+  if ((!solo && !UUID.test(ops)) || (task && !UUID.test(task))) return { error: "بيانات غير صالحة" };
   const p = { title: s(fd, "title").slice(0, 200), description: s(fd, "description").slice(0, 4000), assignee: s(fd, "assignee"), service: s(fd, "service"), priority: s(fd, "priority") || "normal",
     start_date: s(fd, "start_date"), due_date: s(fd, "due_date"), estimated_hours: s(fd, "estimated_hours"),
     template: UUID.test(s(fd, "template")) ? s(fd, "template") : "", needs_client: s(fd, "needs_client") === "1" };
@@ -880,9 +880,12 @@ export async function saveTaskAction(_: FormState, fd: FormData): Promise<FormSt
   if (!["low", "normal", "high", "urgent"].includes(p.priority)) return { error: "أولوية غير صالحة", values: vals(fd) };
   for (const k of ["start_date", "due_date"] as const) if (p[k] && !DATE.test(p[k])) return { error: "تاريخ غير صالح", values: vals(fd) };
   if (p.estimated_hours && !(Number(p.estimated_hours) > 0 && Number(p.estimated_hours) <= 1000)) return { error: "الساعات المتوقعة رقم أكبر من صفر", values: vals(fd) };
-  try { await tx(sess.userId, (c) => c.query("select app.task_save($1,$2,$3::jsonb)", [ops, task || null, JSON.stringify(p)])); }
+  try { await tx(sess.userId, (c) => solo
+    ? c.query("select app.task_save_solo($1,$2::jsonb)", [task || null, JSON.stringify(p)])
+    : c.query("select app.task_save($1,$2,$3::jsonb)", [ops, task || null, JSON.stringify(p)])); }
   catch (e) { return { error: mapError(e), values: vals(fd) }; }
-  revalidatePath(`/operations/${ops}`); revalidatePath("/tasks"); if (task) revalidatePath(`/tasks/${task}`); revalidatePath("/");
+  if (!solo) revalidatePath(`/operations/${ops}`);
+  revalidatePath("/tasks"); if (task) revalidatePath(`/tasks/${task}`); revalidatePath("/");
   return { ok: task ? "تم حفظ التعديل" : "تم إنشاء التاسك وإرساله للموظف" };
 }
 async function taskStep(fd: FormData, sql: string, okMsg: string, extra: (fd: FormData) => unknown[] | string = () => []): Promise<FormState> {

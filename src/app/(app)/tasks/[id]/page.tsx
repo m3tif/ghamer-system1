@@ -27,8 +27,9 @@ export default async function Task({ params }: { params: Promise<{ id: string }>
   if (!t) notFound();
   const closed = ["approved", "cancelled"].includes(t.status);
   const mine = t.is_assignee, workable = mine && !["submitted", "client_review"].includes(t.status) && !closed, running = !!t.running_since;
+  const solo = !t.ops_id, ownSolo = solo && mine && t.created_by === s.userId;   // a task you made for yourself: no hand-in, just «تمت»
   const editable = t.can_manage && !closed;
-  const [assignees, services] = editable ? await Promise.all([taskAssignees(s.userId), servicesList(s.userId)]) : [[], []];
+  const [assignees, services] = editable ? await Promise.all([taskAssignees(s.userId, !t.ops_id), servicesList(s.userId)]) : [[], []];
   const closedSeconds = (t.logs as any[]).filter((l) => l.ended_at).reduce((a, l) => a + Math.round((new Date(l.ended_at).getTime() - new Date(l.started_at).getTime()) / 1000), 0);
   const row = (k: string, v: React.ReactNode) => (<div className="flex justify-between gap-3"><dt className="shrink-0 text-ink-500">{k}</dt><dd className="min-w-0 break-words text-end" dir="auto">{v || "—"}</dd></div>);
   return (
@@ -39,7 +40,7 @@ export default async function Task({ params }: { params: Promise<{ id: string }>
             <Dialog trigger="✓ تمت" tone="primary" title={`تقفل «${t.title}» إنها تمت؟`}>
               <ActionForm action={doneTaskAction} submit="أيوه، تمت" className="space-y-3 whitespace-normal">
                 <Hidden name="task_id" value={id} />
-                <p className="text-sm leading-7">استخدمها لما الشغل يكون اتعمل والموظف نسي يسلّم. التاسك هيتقفل معتمد{running ? "، والعدّاد اللي شغّال هيقف" : ""}، و{t.assignee_name} هيوصله إشعار.</p>
+                <p className="text-sm leading-7">{ownSolo ? <>التاسك هيتقفل إنه خلص{running ? "، والعدّاد اللي شغّال هيقف" : ""}.</> : <>استخدمها لما الشغل يكون اتعمل والموظف نسي يسلّم. التاسك هيتقفل معتمد{running ? "، والعدّاد اللي شغّال هيقف" : ""}، و{t.assignee_name} هيوصله إشعار.</>}</p>
                 <TextArea label="ملاحظة (اختياري)" name="note" rows={2} placeholder="مثال: اتسلّم على الواتساب" />
               </ActionForm>
             </Dialog>)}
@@ -51,7 +52,7 @@ export default async function Task({ params }: { params: Promise<{ id: string }>
                 <TextArea label="سبب الإلغاء" name="note" rows={2} required />
               </ActionForm>
             </Dialog>)}
-          <Link href={t.can_manage ? `/operations/${t.ops_id}` : "/tasks"} className="rounded-md border border-line bg-white px-3 py-1.5 text-sm font-medium hover:bg-cream">رجوع</Link></>} />
+          <Link href={t.can_manage && !solo ? `/operations/${t.ops_id}` : "/tasks"} className="rounded-md border border-line bg-white px-3 py-1.5 text-sm font-medium hover:bg-cream">رجوع</Link></>} />
       {t.status === "changes_requested" && <div className="mb-4"><Alert kind="error">مطلوب تعديل: {t.review_note} — {t.reviewed_by_name} · {fmtDateTime(t.reviewed_at)}</Alert></div>}
       {t.status === "cancelled" && <div className="mb-4"><Alert kind="error">التاسك اتلغى — {t.cancelled_by_name} · {fmtDateTime(t.cancelled_at)} — {t.cancel_reason}</Alert></div>}
       {t.status === "approved" && <div className="mb-4"><Alert kind="ok">{t.closed_by_manager ? "التاسك اتقفل إنه تمت" : "التاسك معتمد"} — {t.reviewed_by_name} · {fmtDateTime(t.reviewed_at)}{t.review_note ? ` — ${t.review_note}` : ""}</Alert></div>}
@@ -77,7 +78,7 @@ export default async function Task({ params }: { params: Promise<{ id: string }>
                   </ActionForm></div></details>)}
             </Card>)}
 
-          {workable && (
+          {workable && !ownSolo && (
             <Card title="تسليم التاسك">
               <ActionForm action={submitTaskAction} submit="تسليم للمراجعة" hiddenOnOk>
                 <Hidden name="task_id" value={id} />
@@ -135,16 +136,16 @@ export default async function Task({ params }: { params: Promise<{ id: string }>
         <div className="min-w-0 space-y-6">
           <Card title="بيانات التاسك">
             <dl className="space-y-1.5 text-sm">
-              {row("العميل", t.client_name)}
-              {row("المتجر", t.store_url ? <a href={/^https?:/.test(t.store_url) ? t.store_url : `https://${t.store_url}`} target="_blank" rel="noopener noreferrer" dir="ltr" className="break-all underline">{t.store_url}</a> : null)}
+              {row(solo ? "النوع" : "العميل", t.client_name)}
+              {!solo && row("المتجر", t.store_url ? <a href={/^https?:/.test(t.store_url) ? t.store_url : `https://${t.store_url}`} target="_blank" rel="noopener noreferrer" dir="ltr" className="break-all underline">{t.store_url}</a> : null)}
               {row("المنفّذ", t.assignee_name)}
-              {row("الأكاونت مانجر", t.account_manager_name)}
+              {!solo && row("الأكاونت مانجر", t.account_manager_name)}
               {row("الأولوية", TASK_PRIORITY[t.priority])}
               {row("تاريخ البداية", t.start_date ? fmtDate(t.start_date) : null)}
               {row("تاريخ التسليم", t.due_date ? fmtDate(t.due_date) : null)}
               {row("الساعات المتوقعة", t.estimated_hours ? `${Number(t.estimated_hours)} س` : null)}
               {row("الوقت الفعلي", fmtMins(t.minutes))}
-              {row("موافقة العميل", t.needs_client ? (t.client_decided_at && t.status === "approved" ? `وافق · ${fmtDateTime(t.client_decided_at)}` : "مطلوبة") : "مش مطلوبة")}
+              {!solo && row("موافقة العميل", t.needs_client ? (t.client_decided_at && t.status === "approved" ? `وافق · ${fmtDateTime(t.client_decided_at)}` : "مطلوبة") : "مش مطلوبة")}
               {row("عدد مرات التعديل", String(t.revisions))}
               {row("أنشأه", `${t.created_by_name} · ${fmtDateTime(t.created_at)}`)}
             </dl>

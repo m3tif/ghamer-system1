@@ -362,7 +362,8 @@ export async function opsAccountManagers(uid: string) {
 }
 
 // ───────── Phase 3: tasks ─────────
-export type TaskRow = { id: string; ops_id: string; client_name: string; business_name: string | null; store_url: string | null; title: string; service_name: string | null; assignee_id: string; assignee_name: string; role_name: string | null;
+export type TaskRow = { id: string; ops_id: string | null;   // null = an individual task, not tied to a client
+  client_name: string; business_name: string | null; store_url: string | null; title: string; service_name: string | null; assignee_id: string; assignee_name: string; role_name: string | null;
   priority: string; status: string; start_date: string | null; due_date: string | null; estimated_hours: string | null; minutes: number; running: boolean; late: boolean; revisions: number;
   created_by_name: string | null; account_manager_name: string | null; submitted_at: string | null; created_at: string };
 export async function taskList(uid: string, scope: "mine" | "all" = "all", opsId: string | null = null) {
@@ -371,8 +372,8 @@ export async function taskList(uid: string, scope: "mine" | "all" = "all", opsId
 export async function taskGet(uid: string, id: string) {
   return (await tx(uid, (c) => c.query("select app.task_get($1) j", [id]))).rows[0]?.j as any | null;
 }
-export async function taskAssignees(uid: string) {
-  return (await tx(uid, (c) => c.query("select * from app.task_assignees()"))).rows as { id: string; full_name: string; role_name: string; open_tasks: number; role_code: string }[];
+export async function taskAssignees(uid: string, solo = false) {
+  return (await tx(uid, (c) => c.query(solo ? "select * from app.task_assignees_solo()" : "select * from app.task_assignees()"))).rows as { id: string; full_name: string; role_name: string; open_tasks: number; role_code: string }[];
 }
 
 // ───────── Phase 3: onboarding, templates, performance, 360 ─────────

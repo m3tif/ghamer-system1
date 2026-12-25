@@ -278,7 +278,8 @@ export async function AmWorkspace({ uid, name, role }: { uid: string; name: stri
   const today = todayStr();
   const [clients, tasks] = await Promise.all([opsList(uid, null), taskList(uid, "all")]);
   const mineIds = new Set(clients.map((c) => c.id));
-  const ts = tasks.filter((t) => mineIds.has(t.ops_id));
+  const ts = tasks.filter((t) => !t.ops_id || mineIds.has(t.ops_id));   // her clients' tasks + individual ones
+  const solo = ts.filter((t) => !t.ops_id && OPEN(t)).sort((a, b) => rank(a, today) - rank(b, today));
   const review = ts.filter((t) => t.status === "submitted").sort((a, b) => String(a.submitted_at ?? "").localeCompare(String(b.submitted_at ?? "")));
   const atClient = ts.filter((t) => t.status === "client_review");
   const late = ts.filter((t) => OPEN(t) && t.late).sort((a, b) => rank(a, today) - rank(b, today));
@@ -340,7 +341,13 @@ export async function AmWorkspace({ uid, name, role }: { uid: string; name: stri
               <ul className="-mx-2 space-y-0.5">{atClient.slice(0, 6).map((t) => <TaskLine key={t.id} t={t} today={today} who />)}</ul>
             </Panel>)}
         </div>
-        <aside className="space-y-6"><ReportNudge uid={uid} /></aside>
+        <aside className="space-y-6">
+          <Panel title={`تاسكات فردية (${solo.length})`} right={<More href="/tasks?f=solo">الكل / إضافة</More>}>
+            {solo.length === 0 ? <Quiet>مفيش تاسكات فردية مفتوحة.</Quiet>
+              : <ul className="-mx-2 space-y-0.5">{solo.slice(0, 6).map((t) => <TaskLine key={t.id} t={t} today={today} who />)}</ul>}
+          </Panel>
+          <ReportNudge uid={uid} />
+        </aside>
       </div>
     </div>
   );
