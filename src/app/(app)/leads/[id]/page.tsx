@@ -29,13 +29,15 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
   const phones = contacts.filter((c: any) => c.phone);
   const get = (label: string) => phones.find((c: any) => c.label === label)?.phone ?? "";
   const pendingForMe = handoff?.status === "pending_review" && handoff.to_employee_id === s.userId;
-  const canSendBase = can(s, "leads.handoff") && !lead.handed_off_at && !["Not Interested", "Invalid Contact", "Pending Sales Review", "Accepted by Sales", "Meeting Scheduled", "Meeting Completed"].includes(lead.lead_status) && !handoff?.status?.startsWith("pending");
+  // "الداتا الجديدة": the tele it was given to works it as if it were fresh — history and old-client signals hidden.
+  // The tele who added it keeps her normal, full view.
+  const freshMine = s.role === "tele_sales" && !!lead.recycle_batch && lead.current_owner_id === s.userId;
+  const freshView = freshMine || (s.role === "tele_sales" && !!lead.recycle_batch && lead.original_creator_id !== s.userId);
+  const canSendBase = can(s, "leads.handoff") && !lead.handed_off_at && !["Pending Sales Review", "Accepted by Sales", "Meeting Scheduled", "Meeting Completed"].includes(lead.lead_status) && (freshMine || !["Not Interested", "Invalid Contact"].includes(lead.lead_status)) && !handoff?.status?.startsWith("pending");
   const blockActive = can(s, "leads.handoff") ? await leadBlockedHandoff(s.userId, id) : false;
   const canSend = canSendBase && !blockActive;
   const needsStatus = !["Interested", "Qualified Lead", "Rejected by Sales"].includes(lead.lead_status);
   const rejected = lead.lead_status === "Rejected by Sales" && handoff?.status === "rejected";
-  // "الداتا الجديدة": a tele works a recycled lead as if it were fresh — hide its history and old-client signals
-  const freshView = s.role === "tele_sales" && !!lead.recycle_batch;
   const followUps = freshView ? data.followUps.filter((f: any) => new Date(f.created_at) >= new Date(lead.recycled_at)) : data.followUps;
 
   return (

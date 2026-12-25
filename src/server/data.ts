@@ -14,6 +14,7 @@ export type LeadRow = {
   pos: number | null; colors: Record<string, string>;
   received_at: string | null; received_from: string | null; batch_name: string | null; source: string | null;
   block_handoff?: boolean;
+  fresh_mine?: boolean;   // given to this tele in «الداتا الجديدة»: can go to sales whatever the old result was
   new_note?: string | null;   // «الداتا الجديدة»: last note written after the lead was given out again
 };
 export async function listLeads(uid: string, o: LeadFilter) {
@@ -39,7 +40,9 @@ export async function listLeads(uid: string, o: LeadFilter) {
           where n.lead_id = any($1::uuid[]) and n.deleted_at is null and (l.recycled_at is null or n.created_at >= l.recycled_at)
           order by n.lead_id, n.created_at desc, n.id desc`, [list.map((x) => x.id)]);
         const notes = new Map<string, string>(n.rows.map((x: { lead_id: string; body: string }) => [x.lead_id, x.body]));
-        for (const row of list) row.new_note = notes.get(row.id) ?? null;
+        const m = await c.query("select id from leads where id = any($1::uuid[]) and recycle_batch is not null and current_owner_id = $2", [list.map((x) => x.id), uid]);
+        const mine = new Set<string>(m.rows.map((x: { id: string }) => x.id));
+        for (const row of list) { row.new_note = notes.get(row.id) ?? null; row.fresh_mine = mine.has(row.id); }
       }
     }
     return list;

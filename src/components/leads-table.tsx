@@ -41,7 +41,8 @@ export function LeadRows({ rows, startIndex = 0, q, canEdit, canSend, reps, wide
   if (fresh) {
     return (<>{rows.map((r, i0) => {
       const i = i0 + startIndex;
-      const eligibleSend = canSend && !r.handed_off && !SENDABLE_DEAD.includes(r.lead_status);
+      const dead = SENDABLE_DEAD.includes(r.lead_status) && !(r.fresh_mine && ["Not Interested", "Invalid Contact"].includes(r.lead_status));
+      const eligibleSend = canSend && !r.handed_off && !dead;
       const sendable = eligibleSend && !r.block_handoff;
       const zebra = i % 2 ? "bg-cream/40" : "bg-white";
       return (
